@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Clockenflap 2026 — Park Stage (Stage 3) Production Hub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { background: #020617; color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    svg text { user-select: none; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-emerald-500/30">
+
+  <!-- TOP STICKY COMMAND BAR -->
+  <header class="sticky top-0 z-40 bg-slate-950/95 backdrop-blur border-b border-slate-800 px-3 py-2.5 shadow-lg">
+    <div class="max-w-7xl mx-auto flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-2.5 h-8 rounded-full bg-emerald-500 shadow-[0_0_12px_rgba(16,185,129,0.7)]"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-mono uppercase tracking-widest px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-bold">CF26 · STAGE 3</span>
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">PARK STAGE PRODUCTION HUB</h1>
+            </div>
+            <p class="text-[11px] text-slate-400 font-mono">10.0m × 6.5m CAD · DiGiCo Q5 (FOH) · dLive S7000 (MON)</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Sim Mode Selector -->
+          <select id="simSelect" class="bg-slate-900 border border-slate-700 text-xs font-mono text-amber-300 rounded px-2 py-1.5 focus:outline-none focus:border-emerald-500">
+            <option value="LIVE">⏱ LIVE HKT CLOCK</option>
+            <option value="2026-12-04T16:20:00+08:00">Sim: Fri 16:20 (Tomii Chan SC)</option>
+            <option value="2026-12-04T18:55:00+08:00">Sim: Fri 18:55 (Gong Gong Gong 40m C/O)</option>
+            <option value="2026-12-05T17:55:00+08:00">Sim: Sat 17:55 (Chanpan 1:1 Split C/O)</option>
+            <option value="2026-12-05T20:52:00+08:00">Sim: Sat 20:52 (Marcel Dettmann 10m C/O)</option>
+            <option value="2026-12-06T13:25:00+08:00">Sim: Sun 13:25 (YRock Show Live)</option>
+            <option value="2026-12-06T15:50:00+08:00">Sim: Sun 15:50 (Room307 25m C/O)</option>
+            <option value="2026-12-06T17:10:00+08:00">Sim: Sun 17:10 (Brekky Boy 40m C/O)</option>
+          </select>
+
+          <button id="btnQuickSync" onclick="syncSheet(false)" class="flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono px-2.5 py-1.5 rounded text-cyan-300 transition">
+            <span id="syncSpin">↻</span> <span>Sync DB</span>
+          </button>
+
+          <button onclick="toggleModal('sheetModal', true)" class="bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs font-mono px-2.5 py-1.5 rounded transition">
+            Sheet Link
+          </button>
+        </div>
+      </div>
+
+      <!-- LIVE COUNTDOWN BANNER -->
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-2 bg-slate-900/90 border border-slate-800 rounded-lg p-2.5 items-center">
+        <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-3 border-b md:border-b-0 md:border-r border-slate-800 pb-2 md:pb-0 md:pr-3">
+          <div>
+            <div class="text-[10px] font-mono uppercase text-slate-400">HKT STAGE TIME</div>
+            <div id="hktClock" class="text-lg sm:text-xl font-mono font-bold text-white tracking-wider">--:--:--</div>
+          </div>
+          <span id="stageStateBadge" class="px-2 py-1 text-[11px] font-mono font-bold rounded uppercase bg-slate-800 text-slate-300 border border-slate-700">STANDBY</span>
+        </div>
+
+        <div class="md:col-span-5 flex items-center justify-between gap-3 border-b md:border-b-0 md:border-r border-slate-800 pb-2 md:pb-0 md:px-3">
+          <div>
+            <div id="nextMoveLabel" class="text-[10px] font-mono uppercase text-amber-400 font-semibold">NEXT MOVE COUNTDOWN</div>
+            <div id="nextMoveDesc" class="text-xs sm:text-sm font-semibold text-slate-100 truncate">Loading schedule...</div>
+          </div>
+          <div id="countdownTimer" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-400 tracking-tight shrink-0">--:--:--</div>
+        </div>
+
+        <div class="md:col-span-4 flex items-center justify-between gap-2 md:pl-2 text-xs font-mono">
+          <div class="truncate">
+            <span class="text-slate-500">ON DECK:</span>
+            <span id="nowDeckArtist" class="text-emerald-400 font-bold ml-1">--</span>
+          </div>
+          <div class="truncate text-right">
+            <span class="text-slate-500">UP NEXT:</span>
+            <span id="upNextArtist" class="text-cyan-400 font-bold ml-1">--</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- NAVIGATION TABS -->
+      <nav class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+        <button onclick="switchTab('schedule')" id="tab-schedule" class="tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap transition">1. Run of Show (15)</button>
+        <button onclick="switchTab('plot')" id="tab-plot" class="tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap transition">2. Uniform Stage Plot (2D CAD)</button>
+        <button onclick="switchTab('channels')" id="tab-channels" class="tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap transition">3. Uniform Channel List</button>
+        <button onclick="switchTab('house')" id="tab-house" class="tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap transition">4. House 56-Ch & CAD Specs</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 space-y-4">
+
+    <!-- ARTIST SELECTOR BAR (Shared across Plot & Channel List) -->
+    <section id="artistPickerBar" class="hidden bg-slate-900 border border-slate-800 rounded-lg p-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="text-xs font-mono uppercase text-slate-400">ACTIVE SLOT:</label>
+          <select id="artistSelect" onchange="selectArtist(this.value)" class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-sm font-bold text-white focus:outline-none focus:border-emerald-500"></select>
+          <span id="activeStatusBadge" class="text-[11px] font-mono px-2 py-0.5 rounded font-semibold"></span>
+        </div>
+        <div id="activeQuickMeta" class="text-xs font-mono text-slate-300 flex flex-wrap gap-3"></div>
+      </div>
+      <div id="activeKeyNotes" class="mt-2 text-xs bg-slate-950/80 border border-slate-800 rounded px-2.5 py-1.5 text-amber-300 font-mono"></div>
+    </section>
+
+    <!-- TAB 1: RUN OF SHOW -->
+    <section id="view-schedule" class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="setDayFilter('ALL')" id="day-ALL" class="day-pill px-3 py-1 rounded text-xs font-mono font-bold">ALL 3 DAYS</button>
+          <button onclick="setDayFilter('Fri 4 Dec')" id="day-Fri 4 Dec" class="day-pill px-3 py-1 rounded text-xs font-mono font-bold">FRI 4 DEC (Doors 17:00)</button>
+          <button onclick="setDayFilter('Sat 5 Dec')" id="day-Sat 5 Dec" class="day-pill px-3 py-1 rounded text-xs font-mono font-bold">SAT 5 DEC (Doors 13:00)</button>
+          <button onclick="setDayFilter('Sun 6 Dec')" id="day-Sun 6 Dec" class="day-pill px-3 py-1 rounded text-xs font-mono font-bold">SUN 6 DEC (Doors 13:00)</button>
+        </div>
+        <div id="syncStatusLine" class="text-[11px] font-mono text-slate-400">Source: Approved Master Production DB V2</div>
+      </div>
+
+      <div id="scheduleGrid" class="grid grid-cols-1 gap-2.5"></div>
+    </section>
+
+    <!-- TAB 2: UNIFORM 2D CAD STAGE PLOT -->
+    <section id="view-plot" class="hidden space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <!-- Layer Toggles -->
+          <div id="layerToggles" class="flex flex-wrap items-center gap-1.5"></div>
+
+          <div class="flex items-center gap-2">
+            <!-- YRock Sub-Band Filter -->
+            <div id="yrockToggleWrap" class="hidden items-center gap-1 bg-slate-950 border border-slate-700 rounded p-0.5 text-xs font-mono">
+              <button onclick="setYrockBand('ALL')" id="yr-ALL" class="px-2 py-1 rounded">Combined</button>
+              <button onclick="setYrockBand('SC')" id="yr-SC" class="px-2 py-1 rounded">Spilled Coffee</button>
+              <button onclick="setYrockBand('REBORN')" id="yr-REBORN" class="px-2 py-1 rounded">REBORN</button>
+            </div>
+
+            <button onclick="toggleFlipStage()" id="btnFlipView" class="bg-slate-950 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-cyan-300 px-3 py-1.5 rounded font-semibold">
+              ⇅ Flip: Audience / FOH View
+            </button>
+          </div>
+        </div>
+
+        <!-- SVG STAGE BLUEPRINT -->
+        <div class="w-full overflow-x-auto bg-slate-950 border border-slate-800 rounded-lg p-2">
+          <svg id="stageSvg" viewBox="0 0 1000 720" class="w-full h-auto min-w-[660px] max-h-[68vh] mx-auto block"></svg>
+        </div>
+
+        <!-- ELEMENT INSPECTOR -->
+        <div id="plotInspector" class="bg-slate-950 border border-slate-800 rounded p-2.5 text-xs font-mono text-slate-300 flex flex-wrap items-center justify-between gap-2">
+          <span>Tap any riser, monitor, IEM pack, or instrument on the CAD plot to inspect specs & patch notes.</span>
+          <span id="plotSummaryCounts" class="text-emerald-400 font-bold"></span>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: UNIFORM CHANNEL LIST -->
+    <section id="view-channels" class="hidden space-y-3">
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div id="chCatPills" class="flex flex-wrap gap-1.5"></div>
+          <input id="chSearch" oninput="renderChannels()" type="text" placeholder="Search channel, mic/DI, zone..." class="bg-slate-950 border border-slate-700 rounded px-3 py-1.5 text-xs font-mono text-white focus:outline-none focus:border-emerald-500 w-full sm:w-64" />
+        </div>
+
+        <div class="overflow-x-auto border border-slate-800 rounded-lg">
+          <table class="w-full text-left border-collapse text-xs font-mono">
+            <thead>
+              <tr class="bg-slate-950 text-slate-400 border-b border-slate-800 uppercase text-[11px]">
+                <th class="py-2.5 px-3">Ch</th>
+                <th class="py-2.5 px-3">Input Source</th>
+                <th class="py-2.5 px-3">Mic / DI</th>
+                <th class="py-2.5 px-3">Stand / Mount</th>
+                <th class="py-2.5 px-3">Zone</th>
+                <th class="py-2.5 px-3">Routing</th>
+                <th class="py-2.5 px-3">Critical Notes</th>
+              </tr>
+            </thead>
+            <tbody id="channelTableBody" class="divide-y divide-slate-800/80 bg-slate-900/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: HOUSE 56-CH PATCH & STAGE SPECS -->
+    <section id="view-house" class="hidden space-y-4">
+      <!-- Crew Contacts -->
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+        <h2 class="text-xs font-mono uppercase tracking-wider text-emerald-400 font-bold mb-2.5">Park Stage (Stage 3) Resident Crew Contacts</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs font-mono">
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">STAGE PM / SM:</span> <strong class="text-white block">Tim Ford</strong> <a href="tel:+85293314940" class="text-emerald-400">+852 9331 4940</a></div>
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">FOH ENGINEER:</span> <strong class="text-white block">Henry Poon</strong> <a href="tel:+85298466584" class="text-emerald-400">+852 9846 6584</a></div>
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">MON ENGINEER:</span> <strong class="text-white block">Joshua Wong</strong> <a href="tel:+85255330528" class="text-emerald-400">+852 5533 0528</a></div>
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">LIGHTING DESIGNER:</span> <strong class="text-white block">Stephen Hui</strong> <a href="tel:+85261171203" class="text-emerald-400">+852 6117 1203</a></div>
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">LX OPERATOR:</span> <strong class="text-white block">Linjas</strong> <a href="tel:+85268102229" class="text-emerald-400">+852 6810 2229</a></div>
+          <div class="bg-slate-950 border border-slate-800 p-2.5 rounded"><span class="text-slate-400">VIDEO HOD:</span> <strong class="text-white block">Hin Tse</strong> <a href="tel:+85260444321" class="text-emerald-400">+852 6044 4321</a></div>
+        </div>
+      </div>
+
+      <!-- Luma Craft CAD Specs -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 text-xs font-mono space-y-1.5">
+          <h3 class="text-cyan-400 font-bold uppercase">Stage & Rigging CAD (CF26_3rdStage_Master_V01R03.vwx)</h3>
+          <p>• <strong>Performance Deck:</strong> 10,000mm W × 6,500mm D (Centerline 0mm; ±5,000mm)</p>
+          <p>• <strong>Upstage Rolling Wings Zone:</strong> 3,000mm D behind upstage line</p>
+          <p>• <strong>SL Monitor World:</strong> 2,000mm zone (Allen & Heath dLive S7000 v2.12 + DM64)</p>
+          <p>• <strong>Upstage LED Video Wall:</strong> 8,000mm W × 3,000mm H × 1,110mm D Gloshine W 3.9mm (772kg)</p>
+          <p>• <strong>Rigging:</strong> Towers SL/SR (±6,000mm), 12× 1,000kg Hoists (H001–H012). <strong>NO SFX ALLOWED.</strong></p>
+          <p>• <strong>FOH Compound:</strong> 5,486mm [18'] W × 4,875mm [16'] D double-ballast riser (DiGiCo Q5 v2242 + SD Rack 56/32, Guest FOH bay, Main/Backup LX, Fest/Guest VJ).</p>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-lg p-3 text-xs font-mono space-y-1.5">
+          <h3 class="text-fuchsia-400 font-bold uppercase">ShowTime DM64 Monitor & PA Package</h3>
+          <p>• <strong>IEMs (Out 1–16):</strong> 8× Stereo Shure PSM1000 (L60) Transmitters + P10R+ Receivers</p>
+          <p>• <strong>Floor Wedges (Out 17–25):</strong> 8× Artist d&b M4 + 1× MON Engineer Cue M4</p>
+          <p>• <strong>Drum Sub (Out 26):</strong> 1× d&b Q-Sub / B6 Sub</p>
+          <p>• <strong>Sidefills / DJ Stacks (Out 27–28):</strong> d&b Q1 (2/side) + d&b Qsub (2/side)</p>
+          <p>• <strong>PA Subs:</strong> 8× L-Acoustics KS28 Reference High-Power Subs</p>
+          <p>• <strong>RF Mics & DIs:</strong> 6× Shure AD2/Beta58A (Ch 49–54) · 8× Radial J48 · 5× Radial JDI · Radial ProD8</p>
+        </div>
+      </div>
+
+      <!-- ShowTime 56-Ch Patch -->
+      <div class="bg-slate-900 border border-slate-800 rounded-lg p-3">
+        <h3 class="text-xs font-mono uppercase text-amber-400 font-bold mb-2">ShowTime Master 56-Channel House Stagebox Patch</h3>
+        <div id="housePatchGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs font-mono"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- GOOGLE SHEET SYNC MODAL -->
+  <div id="sheetModal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-lg w-full p-4 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+        <h3 class="text-sm font-mono font-bold text-emerald-400 uppercase">Live Master Google Sheet CSV Sync</h3>
+        <button onclick="toggleModal('sheetModal', false)" class="text-slate-400 hover:text-white text-lg leading-none">&times;</button>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed">
+        This hub automatically pulls live updates from your published Google Sheet CSV. When advancing acts (<strong>Gong Gong Gong</strong> or <strong>Midnight Cowboy</strong>) are confirmed, update the Google Sheet and tap <strong>Sync DB</strong>—every technician's phone updates automatically without editing GitHub.
+      </p>
+      <div class="space-y-1">
+        <label class="text-[11px] font-mono text-slate-400 uppercase">Published Google Sheet CSV URL (File → Share → Publish to web → CSV):</label>
+        <input id="csvUrlInput" type="url" class="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-2 text-xs font-mono text-cyan-300 focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div id="modalSyncMsg" class="text-xs font-mono text-slate-400 bg-slate-950 border border-slate-800 rounded p-2">Ready.</div>
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button onclick="resetDefaultCsv()" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs font-mono text-slate-300">Reset Default URL</button>
+        <button onclick="saveAndSyncCsv()" class="px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-xs font-mono font-bold text-slate-950">Save & Sync Now</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+const DEFAULT_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vTUWRxWpwbcwqJqHVuOsBD2GO8V08ZaKAcAoupET-xn1R2EfxUiIFUlDpkGxFwp_7XHC7c3uxZwH7FN/pub?output=csv";
+
+// Master V2 Pre-loaded Dataset (All 15 Park Stage Slots)
+const INITIAL_ARTISTS = [
+  {
+    id: "fri-3", day: "Fri 4 Dec", dateIso: "2026-12-04", slot: 3, artist: "Tomii Chan", status: "Approved",
+    crewCall: "15:15", wings: "N/A", linecheck: "SC 16:00-16:55 | LC 17:10-17:55", coMins: 0,
+    showStart: "18:00", showEnd: "18:45", durMins: 45, bandCount: "5", crewCount: "1",
+    contact: "Tomii Chan (tomiichanmusic@gmail.com, +852 9144 4556)",
+    foh: "Bu / Chan Hin Hou (+852 6091 5538)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX)",
+    risers: "1x Drum (8'x6'), 1x Amps (4'x2')",
+    notes: "Friday Opener (Doors 17:00); 14ch input list; 5x Shure P10R+ (L60) stereo IEMs; 2x AD2/Beta58A wireless BVs; Yamaha Maple Custom + SVT-4 PRO (2x 4x10) + solid chair for Cello (DPA 4099).",
+    events: [
+      { type: "SOUNDCHECK", start: "16:00", end: "16:55" },
+      { type: "LINECHECK", start: "17:10", end: "17:55" },
+      { type: "SHOW", start: "18:00", end: "18:45" }
+    ],
+    channels: [
+      { ch: "1", src: "Acoustic Guitar DI (Tomii)", mic: "Valeton Dapper Mini (MES-4)", stand: "Direct (Band)", zone: "DSC", dest: "FOH + IEM 1", notes: "1x Power plug needed at DSC", cat: "BASS_GTR" },
+      { ch: "2", src: "Lead Vocal (Tomii)", mic: "Shure NXN8/S (Band)", stand: "Tall Boom", zone: "DSC", dest: "FOH + IEM 1", notes: "Pick strip if available", cat: "VOX" },
+      { ch: "3", src: "Cello (Vincent)", mic: "DPA 4099 (+48V, Band)", stand: "Clip", zone: "DSR", dest: "FOH + IEM 2", notes: "Seated on solid chair + music stand", cat: "BASS_GTR" },
+      { ch: "4", src: "Backing Vocal (Vincent)", mic: "Shure AD2/Beta58A", stand: "Tall Boom", zone: "DSR", dest: "FOH + IEM 2", notes: "Seated cello position", cat: "VOX" },
+      { ch: "5", src: "Backing Vocal (Siu)", mic: "Shure AD2/Beta58A", stand: "Tall Boom", zone: "DSL", dest: "FOH + IEM 3", notes: "Standing position", cat: "VOX" },
+      { ch: "6", src: "Kick In (Step Ip)", mic: "Shure Beta 91A", stand: "Inside Kick", zone: "USC", dest: "FOH + IEM 4", notes: "Yamaha Maple Custom 22\" Kick", cat: "DRUMS" },
+      { ch: "7", src: "Kick Out (Step Ip)", mic: "Shure Beta 52A", stand: "Short Boom", zone: "USC", dest: "FOH + IEM 4", notes: "Cut-out hole", cat: "DRUMS" },
+      { ch: "8", src: "Snare Top", mic: "Shure SM57", stand: "Rim Clip / Short", zone: "USC", dest: "FOH + IEM 4", notes: "Percussion table alongside", cat: "DRUMS" },
+      { ch: "9", src: "Hi-Hat", mic: "AKG C451B / Rode M5 (+48V)", stand: "Small Boom", zone: "USC", dest: "FOH + IEM 4", notes: "5-10cm above HH", cat: "DRUMS" },
+      { ch: "10-11", src: "Rack Tom 12\" & Floor Tom 16\"", mic: "2x Sennheiser e904", stand: "Rim Clips", zone: "USC", dest: "FOH + IEM 4", notes: "Yamaha Maple Custom", cat: "DRUMS" },
+      { ch: "12-13", src: "Overhead L & R", mic: "2x AKG C451B (+48V)", stand: "2x Tall Booms", zone: "USC", dest: "FOH + IEM 4", notes: "Equidistant spaced pair", cat: "DRUMS" },
+      { ch: "14", src: "Bass Guitar DI (Kuro)", mic: "Radial J48 Active DI (+48V)", stand: "Direct", zone: "USR", dest: "FOH + IEM 5", notes: "THRU to SVT-4 PRO & 2x 4x10 cabs", cat: "BASS_GTR" }
+    ],
+    plot: [
+      { kind: "RISER", label: "Step Ip Drum Riser", dim: "8'x6'", x: 50, y: 26, w: 24, h: 20, notes: "Yamaha Maple 22/12/16 + Percussion Table" },
+      { kind: "DRUMS", label: "Yamaha Kit", dim: "5-pc", x: 50, y: 26, notes: "Step Ip Drums" },
+      { kind: "IEM", label: "IEM 4 (Drums)", dim: "P10R+", x: 58, y: 20, notes: "Step Ip Stereo IEM" },
+      { kind: "RISER", label: "Bass Amp Riser", dim: "4'x2'", x: 24, y: 34, w: 13, h: 10, notes: "SVT-4 PRO + 2x 4x10 Cabs + J48" },
+      { kind: "IEM", label: "IEM 5 (Kuro)", dim: "P10R+", x: 24, y: 44, notes: "Kuro Bass Stereo IEM" },
+      { kind: "MIC", label: "Vincent: Cello (4099) + BV", dim: "Chair", x: 24, y: 66, notes: "Solid chair + Tall Boom + Music Stand" },
+      { kind: "IEM", label: "IEM 2 (Cello)", dim: "P10R+", x: 24, y: 76, notes: "Vincent Stereo IEM" },
+      { kind: "MIC", label: "Tomii: NXN8/S + AG DI", dim: "DSC", x: 50, y: 70, notes: "Valeton MES-4 + Guitar Stand" },
+      { kind: "POWER", label: "1x AC Plug", dim: "220V", x: 43, y: 73, notes: "For Tomii Valeton pedal" },
+      { kind: "IEM", label: "IEM 1 (Tomii)", dim: "P10R+", x: 50, y: 80, notes: "Tomii Stereo IEM" },
+      { kind: "MIC", label: "Siu: Wireless BV", dim: "DSL", x: 76, y: 66, notes: "Standing Tall Boom + Music Stand" },
+      { kind: "IEM", label: "IEM 3 (Siu)", dim: "P10R+", x: 76, y: 76, notes: "Siu Stereo IEM" }
+    ]
+  },
+  {
+    id: "fri-2", day: "Fri 4 Dec", dateIso: "2026-12-04", slot: 2, artist: "Gong Gong Gong", status: "Missing Recap (Advancing)",
+    crewCall: "SC 13:00 | Show 17:40", wings: "18:10-18:45", linecheck: "SC 14:15-15:00 | LC 18:45-19:25", coMins: 40,
+    showStart: "19:30", showEnd: "20:15", durMins: 45, bandCount: "TBC", crewCount: "TBC",
+    contact: "TBC - Advancing", foh: "TBC", mon: "TBC", ldvj: "TBC", risers: "TBC",
+    notes: "Replaces Fazerdaze (moved to 2nd Stage). Auto-updates from Master Google Sheet CSV as soon as rows are added.",
+    events: [
+      { type: "SOUNDCHECK", start: "14:15", end: "15:00" },
+      { type: "WINGS", start: "18:10", end: "18:45" },
+      { type: "CHANGEOVER", start: "18:45", end: "19:25" },
+      { type: "SHOW", start: "19:30", end: "20:15" }
+    ],
+    channels: [
+      { ch: "TBC", src: "Awaiting Gong Gong Gong Approved TechRecap", mic: "TBC", stand: "TBC", zone: "Stage", dest: "FOH + MON", notes: "Paste rows in Master Google Sheet to auto-populate", cat: "ALERT", alert: true }
+    ],
+    plot: [
+      { kind: "RISER", label: "Gong Gong Gong — Advancing (TBC)", dim: "Sync via Google Sheet", x: 50, y: 48, w: 42, h: 20, notes: "Replaces Fazerdaze" }
+    ]
+  },
+  {
+    id: "fri-1", day: "Fri 4 Dec", dateIso: "2026-12-04", slot: 1, artist: "He.R Soundsystem", status: "Approved",
+    crewCall: "20:00", wings: "19:45-20:15", linecheck: "20:15-20:55", coMins: 40,
+    showStart: "21:00", showEnd: "22:30", durMins: 90, bandCount: "2", crewCount: "0",
+    contact: "Alex Nude (alex.nude@her-asia.com) / Stephen Loman (6955977385)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x DJ Riser (8'x2'x3')",
+    notes: "Friday Headliner; 4x CDJ-3000 + 1x DJM-V10 via Pro DJ Link LAN hub; shoulder-height L/R controlled monitors (d&b Q1 + Qsub, 1-1.5m distance, isolated) + 8x KS28 PA subs.",
+    events: [
+      { type: "WINGS", start: "19:45", end: "20:15" },
+      { type: "CHANGEOVER", start: "20:15", end: "20:55" },
+      { type: "SHOW", start: "21:00", end: "22:30" }
+    ],
+    channels: [
+      { ch: "1", src: "DJM-V10 Main L", mic: "XLR / Digital", stand: "DJ Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "4x CDJ-3000 linked via Pro DJ Link Ethernet hub", cat: "KEYS_PGM" },
+      { ch: "2", src: "DJM-V10 Main R", mic: "XLR / Digital", stand: "DJ Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "4x CDJ-3000 linked via Pro DJ Link Ethernet hub", cat: "KEYS_PGM" },
+      { ch: "MON-L/R", src: "Shoulder-Height Booth Monitors + Sub", mic: "d&b Q1 (2/side) + Qsub (2/side)", stand: "Shoulder Height", zone: "USC L/R", dest: "MON", notes: "1-1.5m from artist, angled inward, isolated from booth", cat: "MON_ONLY" }
+    ],
+    plot: [
+      { kind: "DJ_RISER", label: "He.R DJ Riser (8'x2'x3')", dim: "4x CDJ-3000 + DJM-V10 (Pro DJ Link)", x: 50, y: 36, w: 30, h: 13, notes: "Centered behind mixer; clean surge-protected AC" },
+      { kind: "WEDGE", label: "Left Q1+Qsub Stack", dim: "Shoulder H", x: 27, y: 36, notes: "1-1.5m from artist, angled inward" },
+      { kind: "WEDGE", label: "Right Q1+Qsub Stack", dim: "Shoulder H", x: 73, y: 36, notes: "Symmetrical angle, ear level" },
+      { kind: "POWER", label: "Surge AC + LAN", dim: "220V", x: 50, y: 50, notes: "Ethernet switch linking 4x CDJs + V10" }
+    ]
+  },
+  {
+    id: "sat-6", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 6, artist: "Flare", status: "Approved",
+    crewCall: "11:15", wings: "N/A", linecheck: "SC 12:00-12:55 | LC 13:00-13:40", coMins: 0,
+    showStart: "13:45", showEnd: "14:30", durMins: 45, bandCount: "7", crewCount: "0",
+    contact: "Nivedh Kombial - PM (flare@ihateflare.com, +852 5596 8101)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x Drum (8'x6'), 1x Keys (8'x6'), 1x Amps (4'x2')",
+    notes: "Saturday Opener; 8x stereo PSM1000/P10R+ IEMs; 2x AD2/Beta58A wireless vox (Flare + BYEJACK); 2x UR4D wireless gtr; 7x DIs + Mackie 16ch mixer + work table (3 laptops/2 interfaces).",
+    events: [
+      { type: "SOUNDCHECK", start: "12:00", end: "12:55" },
+      { type: "LINECHECK", start: "13:00", end: "13:40" },
+      { type: "SHOW", start: "13:45", end: "14:30" }
+    ],
+    channels: [
+      { ch: "1-8", src: "DW Drum Kit (Tim: Kick, 2x Snares, Toms, HH, 5x Cymbals)", mic: "Festival Drum Mic Package", stand: "2x Snare + 5x Cymbal Stands", zone: "USC", dest: "FOH + IEM", notes: "Artist brings extra snare", cat: "DRUMS" },
+      { ch: "9", src: "Bass DI (Jake)", mic: "1x Radial J48 DI", stand: "Amp Riser", zone: "USR", dest: "FOH + IEM", notes: "SVT-4 PRO + 4x10 Cab", cat: "BASS_GTR" },
+      { ch: "10-11", src: "Nord Stage 4 (Bennett)", mic: "1x DI + 4x TRS-to-TRS", stand: "Seated K-Stand + Bench", zone: "DSR", dest: "FOH + IEM", notes: "Adjusted to seated height", cat: "KEYS_PGM" },
+      { ch: "12-16", src: "Programmer Rig (Vincent: 3x Laptops, 2x Interfaces)", mic: "5x JDI + Mackie 16ch Mixer", stand: "Work Table + Seat", zone: "USL", dest: "FOH + IEM", notes: "5x TRS-XLR(m) + 1x TRS-XLR(f)", cat: "KEYS_PGM" },
+      { ch: "17-20", src: "Guitar Amp Modelers (Flare Stereo Valeton, Arnold, Trevor)", mic: "4x XLR + 2x UR4D Wireless Beltpacks", stand: "Pedalboards", zone: "DSC/DSL", dest: "FOH + IEM", notes: "Wireless guitar beltpacks", cat: "BASS_GTR" },
+      { ch: "21", src: "Lead Wireless Vocal (Flare)", mic: "Shure AD2 / Beta 58A", stand: "Boom Stand", zone: "DSC", dest: "FOH + IEM", notes: "Shared festival RF", cat: "VOX" },
+      { ch: "22", src: "Guest Wireless Vocal (BYEJACK)", mic: "Shure AD2 / Beta 58A", stand: "Handheld", zone: "DSC", dest: "FOH + IEM", notes: "8x total Shure P10R+ stereo IEM mixes", cat: "VOX" }
+    ],
+    plot: [
+      { kind: "RISER", label: "Tim: DW Drum Kit", dim: "8'x6'", x: 50, y: 24, w: 24, h: 18, notes: "2x Snare stands + 5x Cymbal booms" },
+      { kind: "DRUMS", label: "DW Drums", dim: "Kit", x: 50, y: 24, notes: "Tim Drums" },
+      { kind: "IEM", label: "IEM 1 (Tim)", dim: "PSM1000", x: 58, y: 18, notes: "Drums IEM" },
+      { kind: "RISER", label: "Vincent Work Table", dim: "3 Laptops", x: 80, y: 28, w: 20, h: 14, notes: "Mackie 16ch + 5x DIs + 6-way power" },
+      { kind: "IEM", label: "IEM 2 (Vincent)", dim: "PSM1000", x: 80, y: 40, notes: "Programmer IEM" },
+      { kind: "RISER", label: "Jake SVT-4 PRO", dim: "4'x2'", x: 22, y: 30, w: 13, h: 10, notes: "4x10 Cab + Bass DI" },
+      { kind: "IEM", label: "IEM 3 (Jake)", dim: "P10R+", x: 22, y: 41, notes: "Bass IEM" },
+      { kind: "RISER", label: "Bennett: Nord Stage 4", dim: "8'x6'", x: 20, y: 60, w: 22, h: 15, notes: "Seated K-stand + bench + DI" },
+      { kind: "IEM", label: "IEM 4 (Bennett)", dim: "P10R+", x: 20, y: 72, notes: "Keys IEM" },
+      { kind: "MIC", label: "Flare (WL Vox + Gtr) & BYEJACK", dim: "DSC", x: 50, y: 72, notes: "2x AD2/Beta58A + Valeton Stereo XLR" },
+      { kind: "IEM", label: "IEM 5 & 6 (Flare/BYEJACK)", dim: "2x P10R+", x: 50, y: 82, notes: "Lead & Guest Vocal IEMs" },
+      { kind: "MIC", label: "Arnold & Trevor Guitars", dim: "DSL", x: 76, y: 66, notes: "UR4D Wireless + DI + Power" },
+      { kind: "IEM", label: "IEM 7 & 8 (Arnold/Trevor)", dim: "2x P10R+", x: 76, y: 78, notes: "Guitar IEMs (8 total)" },
+      { kind: "POWER", label: "5x Power Strips", dim: "220V", x: 62, y: 72, notes: "Across front, keys, bass & table" }
+    ]
+  },
+  {
+    id: "sat-5", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 5, artist: "Gwenji", status: "Approved",
+    crewCall: "13:30", wings: "14:00-14:30", linecheck: "14:30-15:10", coMins: 40,
+    showStart: "15:15", showEnd: "16:00", durMins: 45, bandCount: "6", crewCount: "1",
+    contact: "James Chan / Kylie Tse (+852 6136 3567)",
+    foh: "Bu / Chan Hin Hou", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x Drum (8'x6'), 1x Keys (8'x6'), 2x Amps (4'x2')",
+    notes: "Backliner: Lam Hiu Yin; 41ch Bu list; 6x PSM1000 stereo IEMs + 4x d&b M4 wedges; 7x DIs (4x J48 + 3x JDI; Click Ch 16 IEM ONLY — DO NOT SEND TO FOH).",
+    events: [
+      { type: "WINGS", start: "14:00", end: "14:30" },
+      { type: "CHANGEOVER", start: "14:30", end: "15:10" },
+      { type: "SHOW", start: "15:15", end: "16:00" }
+    ],
+    channels: [
+      { ch: "1-11", src: "Gill Mok Drums (Kick In/Out, Snare T/B, T1, T2, FT, HH, OHL/R, Ride)", mic: "Yamaha Kit Mic Package", stand: "1x Snare + 3x Cymbal", zone: "USC", dest: "FOH + MON", notes: "IEM 1 (bus8) + Wedge 1 (bus1)", cat: "DRUMS" },
+      { ch: "14-15", src: "PGM Backing Tracks L / R (Jovin)", mic: "Stereo J48 DI (Interface O3-O4)", stand: "2-Tier Stand", zone: "USL", dest: "FOH + MON", notes: "Stereo tracks", cat: "KEYS_PGM" },
+      { ch: "16", src: "Click Track (Jovin)", mic: "Mono JDI (Interface O5)", stand: "2-Tier Stand", zone: "USL", dest: "IEM ONLY (NO FOH)", notes: "DO NOT SEND TO FOH", cat: "MON_ONLY", alert: true },
+      { ch: "17-18", src: "Bass DI & Bass Mic (Kuma)", mic: "DI + Cab Mic", stand: "Short Boom", zone: "USR", dest: "FOH + MON", notes: "SVT-4 PRO + 4x10; IEM 2 + Wedge 2", cat: "BASS_GTR" },
+      { ch: "19", src: "Gwenji EG/AG Multi-FX Out", mic: "Mono DI + XLR", stand: "Pedalboard", zone: "DSC", dest: "FOH + MON", notes: "Covers both AG & EG", cat: "BASS_GTR" },
+      { ch: "21-22", src: "Hin Chan EG2 DI & Fender Twin Mic", mic: "DI + SM57", stand: "Short Boom", zone: "DSR", dest: "FOH + MON", notes: "IEM 3 + Wedge 3", cat: "BASS_GTR" },
+      { ch: "23-26", src: "Jovin Nord Stage 4 L/R & Synth L/R", mic: "2x Stereo J48 DIs", stand: "2-Tier Key Stand", zone: "USL", dest: "FOH + MON", notes: "IEM 4 + Wedge 4", cat: "KEYS_PGM" },
+      { ch: "27-28", src: "Songchi Acoustic Gtr 2 & Drum Pad", mic: "2x JDI Boxes", stand: "Heavy-Duty Stand", zone: "DSL", dest: "FOH + MON", notes: "IEM 6", cat: "KEYS_PGM" },
+      { ch: "31", src: "Gwenji Lead Vocal FX Out", mic: "Artist Beta58A -> Vocal FX -> XLR", stand: "Boom Stand", zone: "DSC", dest: "FOH + MON", notes: "2x XLRs; IEM 5 + Wedge", cat: "VOX" },
+      { ch: "33", src: "Songchi Backing Vocal", mic: "Shure AD2/Beta58A (or SM58)", stand: "Boom Stand", zone: "DSL", dest: "FOH + MON", notes: "6x PSM1000 IEMs + 4x M4 wedges", cat: "VOX" },
+      { ch: "38-41", src: "Soundcheck Talkbacks 1-4 (Jovin, Gill, Kuma, Hin)", mic: "Switched Talkbacks", stand: "Booms", zone: "Stage", dest: "MON ONLY", notes: "Soundcheck only", cat: "MON_ONLY", alert: true }
+    ],
+    plot: [
+      { kind: "RISER", label: "Gill Mok Drum Riser", dim: "8'x6'", x: 50, y: 24, w: 24, h: 18, notes: "Yamaha Maple Custom + Zildjian K" },
+      { kind: "DRUMS", label: "Yamaha Kit", dim: "Drums", x: 50, y: 24, notes: "Gill Mok" },
+      { kind: "IEM", label: "IEM 1 (Gill)", dim: "PSM1000", x: 58, y: 18, notes: "bus8" },
+      { kind: "WEDGE", label: "M4 #1 (Drums)", dim: "d&b M4", x: 41, y: 20, notes: "bus1" },
+      { kind: "RISER", label: "Kuma SVT-4 PRO", dim: "4'x2'", x: 24, y: 34, w: 13, h: 10, notes: "Bass Amp Riser" },
+      { kind: "IEM", label: "IEM 2 (Kuma)", dim: "PSM1000", x: 24, y: 44, notes: "bus9" },
+      { kind: "WEDGE", label: "M4 #2 (Kuma)", dim: "d&b M4", x: 31, y: 44, notes: "bus2" },
+      { kind: "RISER", label: "Hin Fender Twin", dim: "4'x2'", x: 18, y: 58, w: 12, h: 10, notes: "Guitar Amp Riser" },
+      { kind: "IEM", label: "IEM 3 (Hin)", dim: "PSM1000", x: 18, y: 69, notes: "bus10" },
+      { kind: "WEDGE", label: "M4 #3 (Hin)", dim: "d&b M4", x: 24, y: 80, notes: "bus3" },
+      { kind: "RISER", label: "Jovin Keys + Synth + PGM", dim: "8'x6'", x: 78, y: 34, w: 22, h: 16, notes: "2-Tier Stand + 7ch DIs (Click Ch 16 IEM ONLY)" },
+      { kind: "IEM", label: "IEM 4 (Jovin)", dim: "PSM1000", x: 78, y: 46, notes: "bus11" },
+      { kind: "MIC", label: "Gwenji: Vox FX + Multi-FX", dim: "DSC", x: 50, y: 72, notes: "2x Guitar Stands (AG + EG)" },
+      { kind: "IEM", label: "IEM 5 (Gwenji)", dim: "PSM1000", x: 57, y: 76, notes: "bus12" },
+      { kind: "WEDGE", label: "M4 #4 (DSC)", dim: "d&b M4", x: 50, y: 83, notes: "Gwenji Wedge" },
+      { kind: "MIC", label: "Songchi: Vox + Drum Pad + AG", dim: "DSL", x: 76, y: 70, notes: "Heavy stand for Drum Pad + 2x DIs" },
+      { kind: "IEM", label: "IEM 6 (Songchi)", dim: "PSM1000", x: 76, y: 80, notes: "bus13" },
+      { kind: "POWER", label: "6x Power Strips", dim: "220V", x: 64, y: 68, notes: "Keys (3), DSC (2), DSL (2), Amps" }
+    ]
+  },
+  {
+    id: "sat-4", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 4, artist: "Luci Gang", status: "Approved",
+    crewCall: "SC 09:30 | Show 15:00", wings: "15:30-16:00", linecheck: "SC 10:10-10:55 | LC 16:00-16:55", coMins: 55,
+    showStart: "17:00", showEnd: "17:45", durMins: 45, bandCount: "3", crewCount: "0",
+    contact: "Rujé (bvcklash33@gmail.com, +82 010-2143-0838)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x DJ Riser (8'x2'x3')",
+    notes: "Sequence: Rujé (7m) -> Rohann (8m) -> Luci Gang (30m). 3x CDJ-3000 + V10; 3x AD2/Beta58A wireless mics (decorative mic accessories); 3x PSM1000 IEMs w/ earphones. Festival UNABLE to provide Auto-Tune/tech or backup DJ.",
+    events: [
+      { type: "SOUNDCHECK", start: "10:10", end: "10:55" },
+      { type: "WINGS", start: "15:30", end: "16:00" },
+      { type: "CHANGEOVER", start: "16:00", end: "16:55" },
+      { type: "SHOW", start: "17:00", end: "17:45" }
+    ],
+    channels: [
+      { ch: "1-2", src: "DJM-V10 Main L / R", mic: "XLR Line", stand: "DJ Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "3x CDJ-3000 + V10; headphone linecheck w/ FOH off", cat: "KEYS_PGM" },
+      { ch: "3", src: "Wireless Vocal 1 (Luci Gang)", mic: "Shure AD2 / Beta 58A", stand: "Handheld", zone: "DSC", dest: "FOH + IEM 1", notes: "Allow decorative accessories on mic; NO house Auto-Tune", cat: "VOX", alert: true },
+      { ch: "4", src: "Wireless Vocal 2 (Rujé)", mic: "Shure AD2 / Beta 58A", stand: "Handheld", zone: "DSC", dest: "FOH + IEM 2", notes: "Opening 7 min set + backup DJ", cat: "VOX" },
+      { ch: "5", src: "Wireless Vocal 3 (Rohann)", mic: "Shure AD2 / Beta 58A", stand: "Handheld", zone: "DSC", dest: "FOH + IEM 3", notes: "Middle 8 min set; 1 vocalist on stage at a time", cat: "VOX" }
+    ],
+    plot: [
+      { kind: "DJ_RISER", label: "Luci Gang DJ Riser (8'x2'x3')", dim: "3x CDJ-3000 + DJM-V10 (Rujé Backup DJ)", x: 50, y: 32, w: 30, h: 13, notes: "Linecheck on headphones w/ FOH off" },
+      { kind: "WEDGE", label: "Booth Monitor L", dim: "Q1+Qsub", x: 28, y: 32, notes: "DJ Booth Left" },
+      { kind: "WEDGE", label: "Booth Monitor R", dim: "Q1+Qsub", x: 72, y: 32, notes: "DJ Booth Right" },
+      { kind: "MIC", label: "3x Wireless Beta58A (1 Vocalist at a time)", dim: "DSC", x: 50, y: 68, notes: "Rujé (7m) -> Rohann (8m) -> Luci Gang (30m)" },
+      { kind: "IEM", label: "IEM 1 (Luci Gang)", dim: "PSM1000", x: 36, y: 78, notes: "With earphones" },
+      { kind: "IEM", label: "IEM 2 (Rujé)", dim: "PSM1000", x: 50, y: 78, notes: "With earphones" },
+      { kind: "IEM", label: "IEM 3 (Rohann)", dim: "PSM1000", x: 64, y: 78, notes: "With earphones" }
+    ]
+  },
+  {
+    id: "sat-3", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 3, artist: "Chanpan", status: "Approved (v2)",
+    crewCall: "16:45", wings: "17:15-17:45", linecheck: "17:45-18:25", coMins: 40,
+    showStart: "18:30", showEnd: "19:15", durMins: 45, bandCount: "3", crewCount: "0",
+    contact: "Hill Coulson (+1 412-880-9271) / TM Amrit Mehta (+1 905-691-6757)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong [Band mixes IEMs on rack]", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x Drum (8'x6'), 1x Rack (8'x6')",
+    notes: "STRICT 1:1 32ch split! 10x 120V/60Hz step-downs; 18x house XLRs; FOH MIXES WET APOLLO VOCALS CH 24-27 ONLY (DO NOT MIX DRY CH 29-32 OR CLICKS/CROWD CH 18, 19, 23).",
+    events: [
+      { type: "WINGS", start: "17:15", end: "17:45" },
+      { type: "CHANGEOVER", start: "17:45", end: "18:25" },
+      { type: "SHOW", start: "18:30", end: "19:15" }
+    ],
+    channels: [
+      { ch: "1-8", src: "Drums: Kick (D6), Snare (SM57), HH, Rack, Floor, SPD JDI, OH L/R", mic: "House Drum Mics + 1x JDI", stand: "Drum Riser (8'x6')", zone: "USL", dest: "1:1 Split -> FOH", notes: "Lance carries snare, cymbals & SPD", cat: "DRUMS" },
+      { ch: "9-17", src: "Playback Loom: Drum L/R, Music L/R, Gtr L/R, Vox L/R, Bass", mic: "Band Loom into Split", stand: "Rack Riser (8'x6')", zone: "USL", dest: "1:1 Split -> FOH", notes: "Patched by band", cat: "KEYS_PGM" },
+      { ch: "18-19", src: "Playback Click (Twins & Grace)", mic: "Band Loom", stand: "Rack Riser", zone: "USL", dest: "IEM ONLY (NO FOH)", notes: "DO NOT SEND TO FOH", cat: "MON_ONLY", alert: true },
+      { ch: "20", src: "Electric Bass", mic: "Radial J48 Active DI", stand: "Stage", zone: "DSL", dest: "1:1 Split -> FOH", notes: "House XLR to split", cat: "BASS_GTR" },
+      { ch: "21-22", src: "Electric Guitar & Ableton Push (Matthew)", mic: "2x Radial JDI", stand: "Single-Tier Stand", zone: "DSR", dest: "1:1 Split -> FOH", notes: "House XLRs to split", cat: "KEYS_PGM" },
+      { ch: "23", src: "Room / Crowd Mic", mic: "House Mic", stand: "Stand", zone: "DSL", dest: "IEM ONLY (NO FOH)", notes: "DO NOT SEND TO FOH", cat: "MON_ONLY", alert: true },
+      { ch: "24-27", src: "WET Processed Vocals: Drum (24), SR (25), SL (26), Lead Grace (27)", mic: "Band Apollo Out", stand: "Rack Riser", zone: "USL", dest: "FOH MIXES THESE", notes: "FOH MIXES CH 24-27 PROCESSED VOCALS", cat: "VOX", alert: true },
+      { ch: "28", src: "Spare Vocal", mic: "SM58 Pref.", stand: "Boom Stand", zone: "DSC", dest: "1:1 Split -> FOH", notes: "Slack on XLR", cat: "VOX" },
+      { ch: "29-32", src: "DRY Vocals: Drum (29), SR (30), SL (31), Wireless Beta58 (32)", mic: "3x SM58 + 1x House AD2/Beta58", stand: "Boom Stands", zone: "Stage", dest: "APOLLO / IEM ONLY", notes: "DO NOT MIX CH 29-32 AT FOH!", cat: "MON_ONLY", alert: true }
+    ],
+    plot: [
+      { kind: "RISER", label: "Lance Drum Riser", dim: "8'x6'", x: 66, y: 26, w: 22, h: 18, notes: "4-pc + SPD JDI + Ch 29 Drum Vox" },
+      { kind: "DRUMS", label: "4-pc + SPD", dim: "Drums", x: 66, y: 26, notes: "Lance" },
+      { kind: "RISER", label: "32ch Split + Apollo + IEM Rack", dim: "8'x6'", x: 87, y: 26, w: 18, h: 18, notes: "Closest to house stagebox; 4x 120V step-downs" },
+      { kind: "POWER", label: "10x 120V/60Hz Step-Downs", dim: "US 120V", x: 87, y: 40, notes: "CRITICAL: Band gear is 120V US" },
+      { kind: "MIC", label: "Matthew: Gtr JDI + Push JDI + Vox", dim: "DSR", x: 22, y: 70, notes: "2x 120V step-downs + Single-tier stand" },
+      { kind: "IEM", label: "IEM 1 (Matthew)", dim: "WL IEM", x: 22, y: 80, notes: "From S32 Rack" },
+      { kind: "MIC", label: "Grace: WL Beta58 + Spare SM58", dim: "DSC", x: 50, y: 74, notes: "1x 120V step-down; moves around stage" },
+      { kind: "IEM", label: "IEM 2 (Grace)", dim: "WL IEM", x: 50, y: 83, notes: "From S32 Rack" },
+      { kind: "MIC", label: "SL Vox + Bass J48 + Crowd Mic", dim: "DSL", x: 78, y: 70, notes: "1x 120V step-down; Ch 23 Crowd IEM ONLY" },
+      { kind: "IEM", label: "IEM 3 (Lance)", dim: "WL IEM", x: 78, y: 80, notes: "From S32 Rack" }
+    ]
+  },
+  {
+    id: "sat-2", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 2, artist: "Loisey x Gill Mok", status: "Approved (v2)",
+    crewCall: "18:15", wings: "18:45-19:15", linecheck: "19:15-19:55", coMins: 40,
+    showStart: "20:00", showEnd: "20:50", durMins: 50, bandCount: "2", crewCount: "5",
+    contact: "Loisey (oyintamroy@gmail.com, +852 6708 9551)",
+    foh: "Jackson (sleepingstagehand852@gmail.com)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Vernie Yeung & Mush (VJ)",
+    risers: "1x Gill (8'x6'), 1x Loisey (8'x6')",
+    notes: "50 min show; 1x Drum Tech + 3x Audio Tech; 4x d&b M4 wedges + 2x PSM1000 IEMs; Nord Stage 4 on double stand w/ top board for Eurorack + 5x power sockets; Shure Beta57a on sax.",
+    events: [
+      { type: "WINGS", start: "18:45", end: "19:15" },
+      { type: "CHANGEOVER", start: "19:15", end: "19:55" },
+      { type: "SHOW", start: "20:00", end: "20:50" }
+    ],
+    channels: [
+      { ch: "1-10", src: "Gill Mok Drums (20\" Kick, 14\" Snare, Side Snare, 10/12/16 Toms, 16\" HH, 12\" Stack, Rides/Crashes)", mic: "Festival Drum Mic Package", stand: "4x Cymbal + 2x Snare Stands", zone: "USR", dest: "FOH + MON", notes: "Yamaha kit; IEM 1 + 2x d&b M4", cat: "DRUMS" },
+      { ch: "11-12", src: "Loisey Nord Stage 4 (MIDI) / Laptop Interface + Eurorack", mic: "DI / Interface Out", stand: "Double Stand w/ Top Board", zone: "USL", dest: "FOH + MON", notes: "5x power sockets; IEM 2 + 2x d&b M4", cat: "KEYS_PGM" },
+      { ch: "13", src: "Loisey Guitar", mic: "Mic / DI", stand: "Guitar Stand", zone: "USL", dest: "FOH + MON", notes: "Shared package", cat: "BASS_GTR" },
+      { ch: "14", src: "Loisey Saxophone", mic: "Shure Beta 57A (Counter Rider)", stand: "Boom Stand", zone: "USL", dest: "FOH + MON", notes: "Replaces 4099 per counter rider", cat: "VOX" },
+      { ch: "15-16", src: "Loisey Self-Bring Gear Mics", mic: "2x Artist Inputs", stand: "2x Boom Stands", zone: "USL", dest: "FOH + MON", notes: "FOH Op: Jackson", cat: "KEYS_PGM" }
+    ],
+    plot: [
+      { kind: "RISER", label: "Gill Mok Drum Riser", dim: "8'x6'", x: 32, y: 38, w: 24, h: 20, notes: "Yamaha Kit + 2x Snares + 12\" Stack" },
+      { kind: "DRUMS", label: "Gill Drums", dim: "2x Snare", x: 32, y: 38, notes: "Gill Mok" },
+      { kind: "IEM", label: "IEM 1 (Gill)", dim: "PSM1000", x: 32, y: 24, notes: "Gill Stereo IEM" },
+      { kind: "WEDGE", label: "Gill M4 #1", dim: "d&b M4", x: 22, y: 52, notes: "Floor Mon 1" },
+      { kind: "WEDGE", label: "Gill M4 #2", dim: "d&b M4", x: 40, y: 52, notes: "Floor Mon 2" },
+      { kind: "RISER", label: "Loisey Modular / Nord Riser", dim: "8'x6'", x: 68, y: 38, w: 24, h: 20, notes: "Nord Stage 4 + Top Board Eurorack + Sax (Beta57a) + Gtr" },
+      { kind: "IEM", label: "IEM 2 (Loisey)", dim: "PSM1000", x: 68, y: 24, notes: "Loisey Stereo IEM" },
+      { kind: "WEDGE", label: "Loisey M4 #3", dim: "d&b M4", x: 60, y: 52, notes: "Floor Mon 3" },
+      { kind: "WEDGE", label: "Loisey M4 #4", dim: "d&b M4", x: 78, y: 52, notes: "Floor Mon 4" },
+      { kind: "POWER", label: "5x Power Sockets", dim: "220V", x: 82, y: 38, notes: "Eurorack, Laptop, Nord, 3x MIDI" }
+    ]
+  },
+  {
+    id: "sat-1", day: "Sat 5 Dec", dateIso: "2026-12-05", slot: 1, artist: "Marcel Dettmann", status: "Approved",
+    crewCall: "20:20", wings: "20:20-20:50", linecheck: "20:50-21:00", coMins: 10,
+    showStart: "21:00", showEnd: "22:30", durMins: 90, bandCount: "1", crewCount: "0",
+    contact: "Stephanie Dettmann (+49 172 2867095)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Festival VJ (Self Contained)",
+    risers: "1x DJ Riser (8'x2'x3' w/ skirt)",
+    notes: "Saturday Headliner; 10 MIN RAPID CHANGEOVER! 4x CDJ-3000 + 1x DJM-V10 LAN linked on vibration-free draped riser; shoulder-height+ stereo d&b Q1+Qsub stacks (NO HK/JBL/Nexo). NO recording/filming!",
+    events: [
+      { type: "WINGS", start: "20:20", end: "20:50" },
+      { type: "CHANGEOVER", start: "20:50", end: "21:00" },
+      { type: "SHOW", start: "21:00", end: "22:30" }
+    ],
+    channels: [
+      { ch: "1-2", src: "DJM-V10 Main L / R", mic: "XLR Line", stand: "Skirted Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "4x CDJ-3000 + V10 linked via LAN switch; 10m changeover", cat: "KEYS_PGM", alert: true },
+      { ch: "MON-L/R", src: "Shoulder-Height+ Stereo Booth Monitors", mic: "d&b Q1 (2/side) + Qsub (2/side)", stand: "Shoulder Height+", zone: "USC L/R", dest: "MON", notes: "Mixer controlled; NO HK/JBL/Nexo; NO filming", cat: "MON_ONLY", alert: true }
+    ],
+    plot: [
+      { kind: "DJ_RISER", label: "Marcel Dettmann Skirted Riser (8'x2'x3')", dim: "4x CDJ-3000 + DJM-V10 (Vibration-Free)", x: 50, y: 36, w: 30, h: 13, notes: "Draped front & sides; 10 min rapid changeover" },
+      { kind: "WEDGE", label: "Left Q1+Qsub Stack", dim: "Shoulder H+", x: 27, y: 36, notes: "Mixer controlled stereo L" },
+      { kind: "WEDGE", label: "Right Q1+Qsub Stack", dim: "Shoulder H+", x: 73, y: 36, notes: "Mixer controlled stereo R" },
+      { kind: "POWER", label: "Clean AC + LAN Hub", dim: "220V", x: 50, y: 50, notes: "All 4 CDJs + V10 linked" }
+    ]
+  },
+  {
+    id: "sun-6", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 6, artist: "YRock", status: "Approved (v2)",
+    crewCall: "11:55", wings: "N/A", linecheck: "12:15-13:00", coMins: 0,
+    showStart: "13:15", showEnd: "14:00", durMins: 45, bandCount: "6", crewCount: "0",
+    contact: "Chris / Miriam (miriam@yrockhk.com, +852 6180 0817)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Festival Op",
+    risers: "1x Drum (8'x6'), 1x Playback/Keys (8'x6'), 3x Amps (4'x2')",
+    notes: "Sunday Opener; shared slot for Spilled Coffee (6pc w/ horns & talkbox) & REBORN (6pc w/ 3x vox, Nord, aco-gtr, sax). MON: 9x d&b M4 (8 artist + 1 cue) + 1x d&b B6 drum sub.",
+    events: [
+      { type: "LINECHECK", start: "12:15", end: "13:00" },
+      { type: "SHOW", start: "13:15", end: "14:00" }
+    ],
+    channels: [
+      { ch: "1-8", src: "5-pc Drum Kit (Dbl Kick + 15\" Clapstack + Extra Arm)", mic: "Standard Drum Mic Package", stand: "Drum Riser (8'x6')", zone: "USC", dest: "FOH + MON", notes: "Shared kit; d&b M4 + B6 Drum Sub", cat: "DRUMS" },
+      { ch: "9", src: "Bass Rig (SVT-4 PRO + 4x10)", mic: "1x Radial JDI", stand: "Amp Riser (4'x2')", zone: "USR", dest: "FOH + MON", notes: "SC multi-FX + REBORN Bass", cat: "BASS_GTR" },
+      { ch: "10-11", src: "Fender Twin Gtr (SC) & Acoustic Gtr / Modelers (REBORN)", mic: "Amp Mic + 2x Radial JDI", stand: "Amp Riser (4'x2')", zone: "DSR/DSC", dest: "FOH + MON", notes: "1x Fender Twin + 2x JDI", cat: "BASS_GTR" },
+      { ch: "12-15", src: "Nord Stage 4 L/R + 37-Key Synth/Talkbox L/R", mic: "2x Stereo Radial J48", stand: "House Stand + Double Stand + Table", zone: "USL", dest: "FOH + MON", notes: "Keys Riser (8'x6')", cat: "KEYS_PGM" },
+      { ch: "16-18", src: "3x Vocal Mics (Keys/Talkbox, DSC Lead, DSR Aco-Gtr Vox)", mic: "3x Shure AD2 / Beta 58A Wireless", stand: "3x Boom Stands", zone: "USL/DSC/DSR", dest: "FOH + MON", notes: "8x Artist d&b M4 wedges", cat: "VOX" },
+      { ch: "19-20", src: "Horns: Trumpet & Saxophone", mic: "2x Wired / Artist WL XLR + 1x JDI (Sax FX)", stand: "Stands / DI", zone: "DSL", dest: "FOH + MON", notes: "REBORN Sax pedalboard uses 1x JDI", cat: "VOX" }
+    ],
+    plot: [
+      { kind: "RISER", label: "5-pc Drum Kit + Clapstack", dim: "8'x6'", x: 50, y: 22, w: 24, h: 17, notes: "Spilled Coffee brings dbl kick & 15\" clapstack", band: "BOTH" },
+      { kind: "DRUMS", label: "5-pc Drums", dim: "Shared", x: 50, y: 22, notes: "Shared Kit", band: "BOTH" },
+      { kind: "WEDGE", label: "M4 #1 + B6 Sub", dim: "Drum Fill", x: 60, y: 20, notes: "d&b M4 + B6 Sub", band: "BOTH" },
+      { kind: "RISER", label: "SVT-4 PRO Bass Rig", dim: "4'x2'", x: 25, y: 34, w: 13, h: 10, notes: "1x JDI + Multi-FX", band: "BOTH" },
+      { kind: "WEDGE", label: "M4 #2 (Bass)", dim: "d&b M4", x: 25, y: 45, notes: "Bass Wedge", band: "BOTH" },
+      { kind: "RISER", label: "Fender Twin Guitar", dim: "4'x2'", x: 16, y: 55, w: 12, h: 10, notes: "Spilled Coffee Guitar", band: "SC" },
+      { kind: "WEDGE", label: "M4 #3 (DSR)", dim: "d&b M4", x: 20, y: 80, notes: "DSR Guitar / Aco-Gtr Vox Wedge", band: "BOTH" },
+      { kind: "RISER", label: "Nord Stage 4 + 37-Key Talkbox", dim: "8'x6'", x: 78, y: 38, w: 22, h: 16, notes: "2x J48 + Double Stand + Small Table + Vox Mic", band: "BOTH" },
+      { kind: "WEDGE", label: "M4 #4 (Keys)", dim: "d&b M4", x: 78, y: 50, notes: "Keys Wedge", band: "BOTH" },
+      { kind: "MIC", label: "REBORN DSC Vox + DSR Aco-Gtr/Vox", dim: "Booms+JDI", x: 44, y: 72, notes: "Wireless Beta58A + Aco-Gtr DI", band: "REBORN" },
+      { kind: "MIC", label: "Trumpet & Saxophone (WL/FX DI)", dim: "DSL", x: 68, y: 72, notes: "SC XLR Receivers / REBORN Sax Pedalboard JDI", band: "BOTH" },
+      { kind: "WEDGE", label: "M4 #5 & #6 (Center)", dim: "2x d&b M4", x: 45, y: 82, notes: "Front Center Wedges", band: "BOTH" },
+      { kind: "WEDGE", label: "M4 #7 & #8 (Horns/SL)", dim: "2x d&b M4", x: 70, y: 82, notes: "DSL Horn Wedges (+1 MON Cue M4)", band: "BOTH" },
+      { kind: "POWER", label: "Front & Keys Strips", dim: "220V", x: 58, y: 74, notes: "Pedals, wireless receivers, synth, laptop", band: "BOTH" }
+    ]
+  },
+  {
+    id: "sun-5", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 5, artist: "Midnight Cowboy", status: "Missing Recap (Advancing)",
+    crewCall: "13:15", wings: "N/A", linecheck: "14:00-14:55", coMins: 55,
+    showStart: "15:00", showEnd: "15:45", durMins: 45, bandCount: "TBC", crewCount: "TBC",
+    contact: "TBC - Advancing", foh: "TBC", mon: "TBC", ldvj: "TBC", risers: "TBC",
+    notes: "55 min changeover; shares DW drum kit w/ Brekky Boy per counter rider. Auto-updates from Master Google Sheet CSV once confirmed.",
+    events: [
+      { type: "CHANGEOVER", start: "14:00", end: "14:55" },
+      { type: "SHOW", start: "15:00", end: "15:45" }
+    ],
+    channels: [
+      { ch: "TBC", src: "Awaiting Midnight Cowboy Approved TechRecap", mic: "3x DI Boxes on ShowTime tally", stand: "TBC", zone: "Stage", dest: "FOH + MON", notes: "Shares DW drum kit w/ Brekky Boy; paste rows in Google Sheet", cat: "ALERT", alert: true }
+    ],
+    plot: [
+      { kind: "RISER", label: "Midnight Cowboy — Advancing (TBC)", dim: "Shares DW Drum Kit w/ Brekky Boy", x: 50, y: 48, w: 44, h: 20, notes: "Syncs automatically via Master Google Sheet" }
+    ]
+  },
+  {
+    id: "sun-4", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 4, artist: "Room307", status: "Approved",
+    crewCall: "SC 10:40 | Show 14:40", wings: "15:10-15:45", linecheck: "SC 11:25-12:10 | LC 15:45-16:10", coMins: 25,
+    showStart: "16:15", showEnd: "17:00", durMins: 45, bandCount: "6", crewCount: "2",
+    contact: "Allex Chan (room307music@gmail.com, +852 6642 7348)",
+    foh: "Bu / Chan Hin Hou", mon: "Lee Pak Kin Dominic", ldvj: "Linjas (LX) / Festival VJ (Self Contained)",
+    risers: "1x Drum (8'x6'), 1x Keys (8'x6'), 3x Amps (4'x2')",
+    notes: "25 MIN TIGHT CHANGEOVER! Sat 19:30-20:00 gear storage; Sun 11:25-12:10 SC; 41ch patch; 6x PSM1000 stereo IEMs + 7x d&b M4 wedges.",
+    events: [
+      { type: "SOUNDCHECK", start: "11:25", end: "12:10" },
+      { type: "WINGS", start: "15:10", end: "15:45" },
+      { type: "CHANGEOVER", start: "15:45", end: "16:10" },
+      { type: "SHOW", start: "16:15", end: "17:00" }
+    ],
+    channels: [
+      { ch: "1-11", src: "Akira Drums: Kick In/Out, Snare T/B, T1, T2, FT, HH, OHL/R, Ride (+ SPD-SX JDI)", mic: "Festival Drum Mics + 1x JDI", stand: "Drum Riser (8'x6')", zone: "USL", dest: "FOH + MON", notes: "IEM 1 + Wedge 1", cat: "DRUMS" },
+      { ch: "14-15", src: "PGM Backing Tracks L / R (Allex)", mic: "Interface / J48", stand: "Stand", zone: "CS", dest: "FOH + MON", notes: "Stereo tracks", cat: "KEYS_PGM" },
+      { ch: "16", src: "Click Track (Allex)", mic: "Interface / DI", stand: "Stand", zone: "CS", dest: "MON ONLY (MUTE FOH)", notes: "DO NOT SEND TO FOH", cat: "MON_ONLY", alert: true },
+      { ch: "17-18", src: "Kuma Bass DI & Cab Mic", mic: "DI + Beta 52A", stand: "Amp Riser (4'x2')", zone: "USC", dest: "FOH + MON", notes: "SVT-4 PRO + 4x10; IEM 2 + Wedge 2", cat: "BASS_GTR" },
+      { ch: "19-22", src: "Allex EG1 DI/Mic (19-20) & Hin EG2 DI/Mic (21-22)", mic: "2x DI + 2x SM57", stand: "2x Amp Risers (4'x2')", zone: "CS / DSL", dest: "FOH + MON", notes: "2x Fender Twin Reverbs", cat: "BASS_GTR" },
+      { ch: "23-30", src: "Kingston Nord L/R & Synth L/R (23-26); Allex Reface (27) & Jupiter-Xm L/R (29-30)", mic: "6x Radial J48 / Interface", stand: "Keys Riser + Double Stand", zone: "DSR / DSC", dest: "FOH + MON", notes: "IEM 4", cat: "KEYS_PGM" },
+      { ch: "31-33", src: "Allex Lead Vox Wet L/R (31-32) & Dry Split (33)", mic: "SM58 -> Vocal FX Split", stand: "Tall Boom", zone: "DSC", dest: "FOH + MON", notes: "IEM 5 + Stereo Wedges 5/6", cat: "VOX" },
+      { ch: "34", src: "Addison Trumpet FX Out", mic: "Bell Mic -> FX Pedals -> J48", stand: "Tall Boom", zone: "USR", dest: "FOH + MON", notes: "220V power at pedalboard; IEM 3 + Wedge 3", cat: "VOX" },
+      { ch: "38-41", src: "Kingston Cue Mic & Soundcheck Talkbacks (Akira, Kuma, Hin)", mic: "Switched SM58S", stand: "Tall Booms", zone: "Stage", dest: "MON ONLY", notes: "Mute at FOH", cat: "MON_ONLY", alert: true }
+    ],
+    plot: [
+      { kind: "RISER", label: "Akira Drums + SPD-SX", dim: "8'x6'", x: 75, y: 24, w: 22, h: 17, notes: "1x 4-way UK 13A" },
+      { kind: "DRUMS", label: "Drums", dim: "Kit", x: 75, y: 24, notes: "Akira" },
+      { kind: "IEM", label: "IEM 1 (Akira)", dim: "PSM1000", x: 83, y: 18, notes: "bus8" },
+      { kind: "WEDGE", label: "M4 #1", dim: "d&b M4", x: 66, y: 18, notes: "bus1" },
+      { kind: "RISER", label: "Kuma SVT-4 PRO", dim: "4'x2'", x: 42, y: 24, w: 13, h: 10, notes: "Ampeg 4x10" },
+      { kind: "IEM", label: "IEM 2 (Kuma)", dim: "PSM1000", x: 42, y: 34, notes: "bus9" },
+      { kind: "WEDGE", label: "M4 #2", dim: "d&b M4", x: 50, y: 34, notes: "bus2" },
+      { kind: "MIC", label: "Addison Trumpet + FX", dim: "USR", x: 18, y: 26, notes: "Bell mic -> FX -> J48 + 4-way 13A" },
+      { kind: "IEM", label: "IEM 3 (Addison)", dim: "PSM1000", x: 18, y: 35, notes: "bus10" },
+      { kind: "WEDGE", label: "M4 #3", dim: "d&b M4", x: 26, y: 35, notes: "bus3" },
+      { kind: "RISER", label: "Kingston Nord + Synth", dim: "8'x6'", x: 18, y: 56, w: 20, h: 16, notes: "2x 4-way UK 13A + Cue TB" },
+      { kind: "IEM", label: "IEM 4 (Kingston)", dim: "PSM1000", x: 18, y: 68, notes: "bus11" },
+      { kind: "WEDGE", label: "M4 #4", dim: "d&b M4", x: 25, y: 78, notes: "bus4" },
+      { kind: "RISER", label: "Allex Twin + Jupiter-Xm/Reface + Vox FX", dim: "4'x2'+Stand", x: 52, y: 64, w: 22, h: 14, notes: "Center Rig + PGM/Click" },
+      { kind: "IEM", label: "IEM 5 (Allex)", dim: "PSM1000", x: 52, y: 74, notes: "bus12" },
+      { kind: "WEDGE", label: "M4 #5 & #6 (Stereo)", dim: "2x d&b M4", x: 52, y: 83, notes: "DSC Stereo Pair" },
+      { kind: "RISER", label: "Hin Fender Twin", dim: "4'x2'", x: 84, y: 62, w: 13, h: 10, notes: "1x 4-way UK 13A" },
+      { kind: "IEM", label: "IEM 6 (Hin)", dim: "PSM1000", x: 84, y: 73, notes: "bus13" },
+      { kind: "WEDGE", label: "M4 #7", dim: "d&b M4", x: 80, y: 82, notes: "bus7" },
+      { kind: "POWER", label: "6x 4-Way 13A Strips", dim: "220V", x: 66, y: 66, notes: "Across all stations" }
+    ]
+  },
+  {
+    id: "sun-3", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 3, artist: "Brekky Boy", status: "Approved (v2)",
+    crewCall: "16:00", wings: "16:30-17:00", linecheck: "17:00-17:40", coMins: 40,
+    showStart: "17:45", showEnd: "18:30", durMins: 45, bandCount: "3", crewCount: "0",
+    contact: "Taylor Davis (brekkyboy@gmail.com, +61 421 551 048)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content (Loop)",
+    risers: "1x Drum (8'x6'), 1x Keys (8'x6'), 1x Amps (4'x2')",
+    notes: "v2 Approved: Korg Kronos 2 88-key weighted (Artist Cost HK$1,900) + Roland Jupiter X 61 on dual-tier stand; 2x drum thrones (Drums + Keys); DW kit shared w/ Midnight Cowboy; SVT-4 PRO; 5x d&b M4 floor wedges.",
+    events: [
+      { type: "WINGS", start: "16:30", end: "17:00" },
+      { type: "CHANGEOVER", start: "17:00", end: "17:40" },
+      { type: "SHOW", start: "17:45", end: "18:30" }
+    ],
+    channels: [
+      { ch: "1-6", src: "Liam Drums: 20\" Kick, 14\" Snare, HH, Clap Stack, OH L/R", mic: "Beta52A/91A, SM57, C451B/M5", stand: "Drum Riser (8'x6')", zone: "USL", dest: "FOH + MON", notes: "DW Kit shared w/ Midnight Cowboy", cat: "DRUMS" },
+      { ch: "7", src: "Keys 1 Stereo DI (2ch): Korg Kronos 2 88-Key Weighted", mic: "Stereo Radial J48", stand: "Dual-Tier Stand + Throne", zone: "DSR", dest: "FOH + MON", notes: "Dedicated (Artist Cost HK$1,900)", cat: "KEYS_PGM" },
+      { ch: "8", src: "Keys 2 Stereo DI (2ch): Roland Jupiter X 61", mic: "Stereo Radial J48", stand: "Dual-Tier Stand", zone: "DSR", dest: "FOH + MON", notes: "2x sustain pedals", cat: "KEYS_PGM" },
+      { ch: "9", src: "Ryan Hurst Bass DI", mic: "1x Radial J48", stand: "Amp Riser (4'x2')", zone: "USC", dest: "FOH + MON", notes: "SVT-4 PRO + 4x10 Cab", cat: "BASS_GTR" },
+      { ch: "10", src: "Taylor Sampler Stereo DI (2ch)", mic: "Stereo Radial J48", stand: "Sampler Stand", zone: "DSR", dest: "FOH + MON", notes: "Keys Riser", cat: "KEYS_PGM" },
+      { ch: "11", src: "Liam SPD Mono DI", mic: "1x Radial JDI", stand: "SPD Stand", zone: "USL", dest: "FOH + MON", notes: "Drum Riser", cat: "DRUMS" },
+      { ch: "12", src: "Taylor Keys Vocal Mic", mic: "Shure AD2 / Beta 58A Wireless", stand: "Boom Stand", zone: "DSR", dest: "FOH + MON", notes: "5x d&b M4 floor wedges total", cat: "VOX" }
+    ],
+    plot: [
+      { kind: "RISER", label: "Taylor Keys: Kronos 2 88 + Jupiter X 61", dim: "8'x6'", x: 26, y: 56, w: 24, h: 18, notes: "Dual-tier stand + Sampler + Drum Throne + WL Beta58A" },
+      { kind: "WEDGE", label: "M4 #1 (Keys US)", dim: "d&b M4", x: 26, y: 42, notes: "Upstage Keys Wedge" },
+      { kind: "WEDGE", label: "M4 #2 (Keys DS)", dim: "d&b M4", x: 22, y: 78, notes: "Downstage Keys Wedge" },
+      { kind: "RISER", label: "Ryan SVT-4 PRO Half Stack", dim: "4'x2'", x: 50, y: 40, w: 14, h: 11, notes: "Ampeg 4x10 + J48 Bass DI" },
+      { kind: "WEDGE", label: "M4 #3 (DSC Bass)", dim: "d&b M4", x: 50, y: 78, notes: "Downstage Center Wedge" },
+      { kind: "RISER", label: "Liam DW Drum Kit + SPD", dim: "8'x6'", x: 74, y: 54, w: 24, h: 18, notes: "20/14/12/16 + Clap Stack + SPD JDI + Throne" },
+      { kind: "DRUMS", label: "DW Drums", dim: "4-pc+SPD", x: 74, y: 54, notes: "Shared w/ Midnight Cowboy" },
+      { kind: "WEDGE", label: "M4 #4 (Drums US)", dim: "d&b M4", x: 65, y: 40, notes: "Upstage Drum Wedge" },
+      { kind: "WEDGE", label: "M4 #5 (Drums DS)", dim: "d&b M4", x: 78, y: 78, notes: "Downstage Drum Wedge" },
+      { kind: "POWER", label: "Kettle + Sampler Drops", dim: "220V", x: 38, y: 58, notes: "Keys, Bass & SPD power" }
+    ]
+  },
+  {
+    id: "sun-2", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 2, artist: "Jane Remover", status: "Approved",
+    crewCall: "17:30", wings: "18:00-18:30", linecheck: "18:30-19:10", coMins: 40,
+    showStart: "19:15", showEnd: "20:00", durMins: 45, bandCount: "2", crewCount: "2",
+    contact: "Eva Osorio (eva@deadairrecords.com, +1 608-692-8001)",
+    foh: "Andrea Wathanaphone [Runs MONs from FOH]", mon: "Run from FOH", ldvj: "Jacob Fishman (GrandMA3) / Fest VJ",
+    risers: "1x DJ Riser (8'x2'x3' w/ skirt)",
+    notes: "Jane Remover + Dazegxd; Andrea runs MONs from FOH (tall boom at FOH); Autotune pedal on DJ table; Ch 7 soft-patch for Jane Stereo IEM; Dry Cat6 FOH-to-USC for ShowKontrol.",
+    events: [
+      { type: "WINGS", start: "18:00", end: "18:30" },
+      { type: "CHANGEOVER", start: "18:30", end: "19:10" },
+      { type: "SHOW", start: "19:15", end: "20:00" }
+    ],
+    channels: [
+      { ch: "1-3", src: "DJ L, DJ R, Booth (CDJ-3000s + DJM-V10)", mic: "XLR", stand: "DJ Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "2x centre stage power strips", cat: "KEYS_PGM" },
+      { ch: "4", src: "Spare Vocal", mic: "SE V7 (Tour Provided)", stand: "Boom Stand", zone: "DSC", dest: "FOH + MON", notes: "Tour mic", cat: "VOX" },
+      { ch: "5", src: "DJ RF Vocal (Dazegxd)", mic: "House Shure AD2/Beta58A", stand: "Boom Stand", zone: "USC", dest: "FOH + Booth MON", notes: "Mix 1 Booth Monitors", cat: "VOX" },
+      { ch: "6", src: "Jane Main RF -> Autotune Pedal", mic: "House Shure AD2/Beta58A", stand: "DJ Table", zone: "DSC", dest: "FOH", notes: "Autotune pedal sits on DJ table", cat: "VOX", alert: true },
+      { ch: "7", src: "J MON (FOH Double Soft-Patch of Ch 6)", mic: "Console Soft-Patch", stand: "FOH", zone: "FOH", dest: "Jane Stereo IEM L/R", notes: "Mix 2/3 House Stereo IEM", cat: "MON_ONLY", alert: true },
+      { ch: "8", src: "FOH Talkback (Andrea)", mic: "Shure SM58S (Tour)", stand: "1x Tall Boom at FOH", zone: "FOH", dest: "MON ONLY", notes: "Andrea runs MONs from FOH + Dry Cat6 ShowKontrol", cat: "MON_ONLY", alert: true }
+    ],
+    plot: [
+      { kind: "DJ_RISER", label: "Jane Remover / Dazegxd DJ Riser (8'x2'x3')", dim: "CDJ-3000s + V10 + Autotune Pedal + Cat6 ShowKontrol", x: 50, y: 36, w: 30, h: 13, notes: "Dazegxd RF Mic at booth" },
+      { kind: "WEDGE", label: "Left Booth Monitor", dim: "Q1+Qsub", x: 27, y: 36, notes: "Mix 1 for Dazegxd" },
+      { kind: "WEDGE", label: "Right Booth Monitor", dim: "Q1+Qsub", x: 73, y: 36, notes: "Mix 1 for Dazegxd" },
+      { kind: "POWER", label: "2x Centre Power Strips", dim: "220V/US", x: 50, y: 50, notes: "Autotune + DJ deck + Cat6 from FOH" },
+      { kind: "MIC", label: "Jane Remover: WL Beta58A + Spare V7", dim: "DSC", x: 50, y: 72, notes: "Feeds Autotune on DJ table" },
+      { kind: "IEM", label: "Jane Stereo IEM (Mix 2/3)", dim: "PSM1000", x: 50, y: 82, notes: "Fed via Ch 7 FOH Soft-Patch" }
+    ]
+  },
+  {
+    id: "sun-1", day: "Sun 6 Dec", dateIso: "2026-12-06", slot: 1, artist: "Kollin", status: "Approved",
+    crewCall: "19:00", wings: "N/A", linecheck: "20:00-20:40", coMins: 40,
+    showStart: "20:45", showEnd: "22:15", durMins: 90, bandCount: "1", crewCount: "0",
+    contact: "Marc Roberts (marc@koneksi.asia, +84(0)362229823)",
+    foh: "Henry Poon (Fest Op)", mon: "Joshua Wong (Fest Op)", ldvj: "Linjas (LX) / Fest VJ + Artist Content",
+    risers: "1x DJ Riser (8'x2'x3' w/ skirt)",
+    notes: "Sunday Headliner; 4x CDJ-3000 + 1x DJM-V10 (replaces 900NXS2) linked via Ethernet LAN switch; stereo d&b Q1+Qsub DJ booth monitors.",
+    events: [
+      { type: "CHANGEOVER", start: "20:00", end: "20:40" },
+      { type: "SHOW", start: "20:45", end: "22:15" }
+    ],
+    channels: [
+      { ch: "1-2", src: "DJM-V10 Main L / R", mic: "XLR Line", stand: "Skirted Riser (8'x2'x3')", zone: "USC", dest: "FOH + MON", notes: "4x CDJ-3000 + V10 linked via LAN switch", cat: "KEYS_PGM" },
+      { ch: "MON-L/R", src: "DJ Booth Stereo Monitors L/R", mic: "d&b Q1 (2/side) + Qsub (2/side)", stand: "Booth L/R", zone: "USC L/R", dest: "MON", notes: "Shared festival package", cat: "MON_ONLY" }
+    ],
+    plot: [
+      { kind: "DJ_RISER", label: "Kollin Skirted DJ Riser (8'x2'x3')", dim: "4x CDJ-3000 + DJM-V10 (LAN Linked)", x: 50, y: 36, w: 30, h: 13, notes: "Sunday Festival Closer" },
+      { kind: "WEDGE", label: "Left Booth Q1+Qsub", dim: "Stereo L", x: 27, y: 36, notes: "DJ Booth Monitor L" },
+      { kind: "WEDGE", label: "Right Booth Q1+Qsub", dim: "Stereo R", x: 73, y: 36, notes: "DJ Booth Monitor R" },
+      { kind: "POWER", label: "Clean AC + LAN Switch", dim: "220V", x: 50, y: 50, notes: "4x CDJs + V10 linked" }
+    ]
+  }
+];
+
+const HOUSE_LOOMS = [
+  { title: "LOOM A · Ch 1–16 (Drums)", items: ["1-2: OH L/R (C451B Tall)", "3: Ride (C451B Short)", "4-5: FTom 2 & 1 (e904)", "6-7: Tom 2 & 1 (e904)", "8: HiHats (C451B Short)", "9-10: Snare 1 T/B (Beta57/SM57)", "11-12: Snare 2 T/B (Beta57/SM57)", "13-14: Kick In/Out (e901/Beta52)", "15-16: Drum TB (e845S) & Vox (SM58)"] },
+  { title: "LOOM B · Ch 17–28 (PGM)", items: ["17–24: PGM 1–8 (Radial ProD8)", "25–28: PGM 9–12 (Radial ProD8)"] },
+  { title: "LOOM C · Ch 29–42 (Band)", items: ["29: Bass Line (Radial J48)", "30: Bass Mic (SM57 Short)", "31–36: KB 1/2/3 L&R (Radial JDI)", "37–42: EG 1/2/3 L&R (Radial J48)"] },
+  { title: "LOOM D · Ch 43–56 (Vox/RF)", items: ["43–46: Wired Vox 1–4 (SM58 Tall)", "47–48: SL & SR Talkback (e845S)", "49–54: Wireless Vox 1–6 (AD2/Beta58)", "55–56: Spare + Local PB/Audience/TB"] }
+];
+
+// App State
+let artists = JSON.parse(JSON.stringify(INITIAL_ARTISTS));
+let currentTab = "schedule";
+let dayFilter = "ALL";
+let selectedArtistId = "sat-3";
+let flipStage = false;
+let yrockBand = "ALL";
+let chCat = "ALL";
+let layers = { RISER: true, GEAR: true, WEDGE: true, IEM: true, POWER: true, GRID: true };
+
+// Initialize
+window.addEventListener("DOMContentLoaded", () => {
+  const savedUrl = localStorage.getItem("cf26_csv_url") || DEFAULT_CSV_URL;
+  document.getElementById("csvUrlInput").value = savedUrl;
+
+  const cachedData = localStorage.getItem("cf26_cached_artists_v2");
+  if (cachedData) {
+    try { artists = JSON.parse(cachedData); } catch (e) {}
+  }
+
+  renderHousePatch();
+  populateArtistDropdown();
+  switchTab("schedule");
+  setDayFilter("ALL");
+  updateClockAndCountdown();
+  setInterval(updateClockAndCountdown, 1000);
+
+  // Auto-sync live Google Sheet on load & every 3 mins
+  syncSheet(true);
+  setInterval(() => syncSheet(true), 180000);
+});
+
+function toggleModal(id, show) {
+  document.getElementById(id).classList.toggle("hidden", !show);
+}
+
+function resetDefaultCsv() {
+  document.getElementById("csvUrlInput").value = DEFAULT_CSV_URL;
+  localStorage.setItem("cf26_csv_url", DEFAULT_CSV_URL);
+}
+
+function saveAndSyncCsv() {
+  const url = document.getElementById("csvUrlInput").value.trim() || DEFAULT_CSV_URL;
+  localStorage.setItem("cf26_csv_url", url);
+  syncSheet(false);
+}
+
+// RFC-4180 CSV Parser
+function parseCSV(text) {
+  const rows = [];
+  let row = [], cur = "", inQuotes = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i], next = text[i + 1];
+    if (inQuotes) {
+      if (c === '"' && next === '"') { cur += '"'; i++; }
+      else if (c === '"') inQuotes = false;
+      else cur += c;
+    } else {
+      if (c === '"') inQuotes = true;
+      else if (c === ',') { row.push(cur.trim()); cur = ""; }
+      else if (c === '\n' || (c === '\r' && next === '\n')) {
+        if (c === '\r') i++;
+        row.push(cur.trim()); rows.push(row); row = []; cur = "";
+      } else cur += c;
+    }
+  }
+  if (cur.length || row.length) { row.push(cur.trim()); rows.push(row); }
+  return rows;
+}
+
+async function syncSheet(isAuto) {
+  const url = localStorage.getItem("cf26_csv_url") || DEFAULT_CSV_URL;
+  const spin = document.getElementById("syncSpin");
+  const msgEl = document.getElementById("modalSyncMsg");
+  spin.classList.add("animate-spin", "inline-block");
+  if (!isAuto) msgEl.textContent = "Fetching live Google Sheet CSV...";
+
+  try {
+    const res = await fetch(url + (url.includes("?") ? "&" : "?") + "_t=" + Date.now());
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const csvText = await res.text();
+    const rows = parseCSV(csvText);
+
+    const incomingChannels = {};
+    const incomingPlots = {};
+    let schedUpdates = 0;
+
+    rows.forEach(r => {
+      const type = r[0];
+      if (type === "SCHEDULE" && r[4]) {
+        const target = artists.find(a => a.artist.toLowerCase() === r[4].toLowerCase());
+        if (target) {
+          if (r[5] && !r[5].includes("Add Plot/Patch")) target.status = r[5];
+          if (r[6]) target.crewCall = r[6];
+          if (r[7]) target.wings = r[7];
+          if (r[8]) target.linecheck = r[8];
+          if (r[9] && !isNaN(parseInt(r[9]))) target.coMins = parseInt(r[9]);
+          if (r[10]) target.showStart = r[10];
+          if (r[11]) target.showEnd = r[11];
+          if (r[13] && r[13] !== "TBC") target.bandCount = r[13];
+          if (r[14] && r[14] !== "TBC") target.crewCount = r[14];
+          if (r[15] && !r[15].startsWith("Refer to") && !r[15].startsWith("TBC")) target.contact = r[15];
+          if (r[16] && r[16] !== "TBC") target.foh = r[16];
+          if (r[17] && r[17] !== "TBC") target.mon = r[17];
+          if (r[18] && r[18] !== "TBC") target.ldvj = r[18];
+          if (r[19] && !r[19].startsWith("Refer to") && r[19] !== "TBC") target.risers = r[19];
+          if (r[20]) target.notes = r[20];
+          schedUpdates++;
+        }
+      } else if (type === "CHANNEL_LIST" && r[3] && r[4] && r[4] !== "TBC") {
+        const key = r[3].toLowerCase();
+        if (!incomingChannels[key]) incomingChannels[key] = [];
+        const dest = r[9] || "FOH + MON";
+        const notes = r[10] || "";
+        const isAlert = /DO NOT|IEM ONLY|MON ONLY|1:1|AUTOTUNE|SOFT/i.test(dest + " " + notes);
+        let cat = "KEYS_PGM";
+        if (/kick|snare|tom|hat|oh|ride|drum|spd|clap/i.test(r[5])) cat = "DRUMS";
+        else if (/bass|gtr|guitar|cello/i.test(r[5])) cat = "BASS_GTR";
+        else if (/vox|vocal|sax|trumpet|horn/i.test(r[5])) cat = "VOX";
+        if (/IEM ONLY|MON ONLY/i.test(dest)) cat = "MON_ONLY";
+        incomingChannels[key].push({ ch: r[4], src: r[5], mic: r[6], stand: r[7], zone: r[8], dest, notes, cat, alert: isAlert });
+      } else if (type === "STAGE_PLOT" && r[3] && r[4] && r[4] !== "Placeholder") {
+        const key = r[3].toLowerCase();
+        if (!incomingPlots[key]) incomingPlots[key] = [];
+        let kind = "MIC";
+        if (/DJ/i.test(r[4])) kind = "DJ_RISER";
+        else if (/Riser|Amp|Table|Center Rig/i.test(r[4])) kind = "RISER";
+        else if (/Monitor|Wedge/i.test(r[4])) kind = "WEDGE";
+        else if (/IEM/i.test(r[4])) kind = "IEM";
+        incomingPlots[key].push({
+          kind, label: r[5], dim: r[6], x: parseFloat(r[8]) || 50, y: parseFloat(r[9]) || 50,
+          w: kind === "DJ_RISER" ? 30 : 20, h: kind === "DJ_RISER" ? 13 : 15, notes: r[11] || ""
+        });
+      }
+    });
+
+    // Only replace channels/plots for advancing acts (Gong Gong Gong / Midnight Cowboy) or if new sheet has fuller rows
+    artists.forEach(a => {
+      const k = a.artist.toLowerCase();
+      if (incomingChannels[k] && (a.channels.length <= 1 || incomingChannels[k].length >= a.channels.length)) {
+        a.channels = incomingChannels[k];
+      }
+      if (incomingPlots[k] && a.plot.length <= 1) {
+        a.plot = incomingPlots[k];
+      }
+    });
+
+    localStorage.setItem("cf26_cached_artists_v2", JSON.stringify(artists));
+    const stamp = new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Hong_Kong" });
+    document.getElementById("syncStatusLine").textContent = `Live Sheet Synced: ${stamp} HKT (${schedUpdates} slots verified)`;
+    msgEl.textContent = `Synced at ${stamp} HKT (${schedUpdates} schedule rows read).`;
+    populateArtistDropdown();
+    renderCurrentTab();
+  } catch (err) {
+    document.getElementById("syncStatusLine").textContent = `Offline Cache Active (Approved Master DB V2)`;
+    msgEl.textContent = `Using built-in Master DB V2 cache (${err.message}).`;
+  } finally {
+    spin.classList.remove("animate-spin");
+  }
+}
+
+function getNowHKT() {
+  const simVal = document.getElementById("simSelect").value;
+  if (simVal !== "LIVE") return new Date(simVal);
+  return new Date();
+}
+
+function parseHKT(dateIso, hhmm) {
+  return new Date(`${dateIso}T${hhmm}:00+08:00`);
+}
+
+function formatDiff(ms) {
+  const totalSec = Math.max(0, Math.floor(ms / 1000));
+  const d = Math.floor(totalSec / 86400);
+  const h = Math.floor((totalSec % 86400) / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  const pad = n => String(n).padStart(2, "0");
+  if (d > 0) return `${d}d ${pad(h)}:${pad(m)}:${pad(s)}`;
+  if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`;
+  return `${pad(m)}:${pad(s)}`;
+}
+
+function updateClockAndCountdown() {
+  const now = getNowHKT();
+  const timeStr = now.toLocaleString("en-GB", {
+    timeZone: "Asia/Hong_Kong", weekday: "short", day: "2-digit", month: "short",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false
+  });
+  document.getElementById("hktClock").textContent = timeStr;
+
+  // Build flat timeline
+  const timeline = [];
+  artists.forEach(a => {
+    (a.events || []).forEach(ev => {
+      timeline.push({
+        artist: a.artist, id: a.id, type: ev.type,
+        start: parseHKT(a.dateIso, ev.start),
+        end: parseHKT(a.dateIso, ev.end),
+        rawStart: ev.start, rawEnd: ev.end
+      });
+    });
+  });
+  timeline.sort((a, b) => a.start - b.start);
+
+  const active = timeline.find(e => now >= e.start && now < e.end);
+  const next = timeline.find(e => e.start > now);
+  const badge = document.getElementById("stageStateBadge");
+  const label = document.getElementById("nextMoveLabel");
+  const desc = document.getElementById("nextMoveDesc");
+  const timer = document.getElementById("countdownTimer");
+
+  if (active) {
+    const colors = {
+      SHOW: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50",
+      CHANGEOVER: "bg-amber-500/20 text-amber-300 border-amber-500/50",
+      LINECHECK: "bg-amber-500/20 text-amber-300 border-amber-500/50",
+      SOUNDCHECK: "bg-cyan-500/20 text-cyan-300 border-cyan-500/50",
+      WINGS: "bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/50"
+    };
+    badge.className = `px-2 py-1 text-[11px] font-mono font-bold rounded uppercase border ${colors[active.type] || ""}`;
+    badge.textContent = active.type === "CHANGEOVER" ? "C/O · PA OFF" : active.type;
+    label.textContent = `${active.type} ENDS IN`;
+    desc.textContent = `${active.artist} (${active.rawStart}–${active.rawEnd})`;
+    timer.textContent = formatDiff(active.end - now);
+    document.getElementById("nowDeckArtist").textContent = active.artist;
+    document.getElementById("upNextArtist").textContent = next ? `${next.artist} (${next.type} ${next.rawStart})` : "End of Run";
+  } else if (next) {
+    badge.className = "px-2 py-1 text-[11px] font-mono font-bold rounded uppercase border bg-slate-800 text-slate-300 border-slate-700";
+    badge.textContent = "STANDBY";
+    label.textContent = `COUNTDOWN TO ${next.type}`;
+    desc.textContent = `${next.artist} @ ${next.rawStart}`;
+    timer.textContent = formatDiff(next.start - now);
+    document.getElementById("nowDeckArtist").textContent = "Stage Clear";
+    document.getElementById("upNextArtist").textContent = `${next.artist} (${next.rawStart})`;
+  } else {
+    badge.textContent = "WRAPPED";
+    desc.textContent = "Clockenflap 2026 Park Stage Complete";
+    timer.textContent = "00:00";
+  }
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  ["schedule", "plot", "channels", "house"].forEach(t => {
+    document.getElementById(`view-${t}`).classList.toggle("hidden", t !== tab);
+    const btn = document.getElementById(`tab-${t}`);
+    btn.className = t === tab
+      ? "tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap bg-emerald-500 text-slate-950 shadow"
+      : "tab-btn px-3 py-1.5 rounded text-xs font-mono font-bold uppercase whitespace-nowrap bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800";
+  });
+  document.getElementById("artistPickerBar").classList.toggle("hidden", !(tab === "plot" || tab === "channels"));
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  updateArtistHeaderBar();
+  if (currentTab === "schedule") renderSchedule();
+  else if (currentTab === "plot") renderStagePlot();
+  else if (currentTab === "channels") renderChannels();
+}
+
+function populateArtistDropdown() {
+  const sel = document.getElementById("artistSelect");
+  sel.innerHTML = artists.map(a =>
+    `<option value="${a.id}" ${a.id === selectedArtistId ? "selected" : ""}>${a.day} · #${a.slot} ${a.artist} (${a.showStart}–${a.showEnd})</option>`
+  ).join("");
+}
+
+function selectArtist(id, targetTab) {
+  selectedArtistId = id;
+  populateArtistDropdown();
+  if (targetTab) switchTab(targetTab);
+  else renderCurrentTab();
+}
+
+function getActiveArtist() {
+  return artists.find(a => a.id === selectedArtistId) || artists[0];
+}
+
+function updateArtistHeaderBar() {
+  const a = getActiveArtist();
+  const st = document.getElementById("activeStatusBadge");
+  const isMissing = a.status.toLowerCase().includes("missing") || a.status.toLowerCase().includes("advancing");
+  st.className = isMissing
+    ? "text-[11px] font-mono px-2 py-0.5 rounded font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40"
+    : "text-[11px] font-mono px-2 py-0.5 rounded font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+  st.textContent = a.status;
+
+  document.getElementById("activeQuickMeta").innerHTML = `
+    <span><strong class="text-slate-400">C/O:</strong> ${a.linecheck} (${a.coMins}m)</span>
+    <span><strong class="text-slate-400">SHOW:</strong> <strong class="text-emerald-400">${a.showStart}–${a.showEnd}</strong></span>
+    <span><strong class="text-slate-400">RISERS:</strong> ${a.risers}</span>
+  `;
+  document.getElementById("activeKeyNotes").textContent = `⚠ ${a.notes}`;
+  document.getElementById("yrockToggleWrap").className = a.artist === "YRock"
+    ? "flex items-center gap-1 bg-slate-950 border border-slate-700 rounded p-0.5 text-xs font-mono"
+    : "hidden";
+}
+
+function setDayFilter(day) {
+  dayFilter = day;
+  ["ALL", "Fri 4 Dec", "Sat 5 Dec", "Sun 6 Dec"].forEach(d => {
+    const el = document.getElementById(`day-${d}`);
+    el.className = d === day
+      ? "day-pill px-3 py-1 rounded text-xs font-mono font-bold bg-cyan-500 text-slate-950"
+      : "day-pill px-3 py-1 rounded text-xs font-mono font-bold bg-slate-900 text-slate-300 border border-slate-800 hover:bg-slate-800";
+  });
+  renderSchedule();
+}
+
+function renderSchedule() {
+  const list = dayFilter === "ALL" ? artists : artists.filter(a => a.day === dayFilter);
+  const grid = document.getElementById("scheduleGrid");
+  grid.innerHTML = list.map(a => {
+    const isMissing = a.status.toLowerCase().includes("missing") || a.status.toLowerCase().includes("advancing");
+    const wedges = (a.plot || []).filter(p => p.kind === "WEDGE").length;
+    const iems = (a.plot || []).filter(p => p.kind === "IEM").length;
+    return `
+      <div class="bg-slate-900 hover:bg-slate-900/80 border ${isMissing ? 'border-amber-500/40' : 'border-slate-800'} rounded-lg p-3 transition">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+          <div class="space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-300 font-bold">${a.day} · SLOT #${a.slot}</span>
+              <h3 class="text-base font-extrabold text-white">${a.artist}</h3>
+              <span class="text-[11px] font-mono px-2 py-0.5 rounded ${isMissing ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40' : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'}">${a.status}</span>
+              ${a.coMins > 0 && a.coMins <= 25 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">⚡ ${a.coMins}m RAPID C/O</span>` : ''}
+            </div>
+            <p class="text-xs font-mono text-slate-400">${a.notes}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button onclick="selectArtist('${a.id}', 'plot')" class="px-3 py-1.5 rounded bg-slate-950 hover:bg-emerald-500 hover:text-slate-950 border border-slate-700 text-xs font-mono font-bold text-emerald-400 transition">2D Stage Plot</button>
+            <button onclick="selectArtist('${a.id}', 'channels')" class="px-3 py-1.5 rounded bg-slate-950 hover:bg-cyan-500 hover:text-slate-950 border border-slate-700 text-xs font-mono font-bold text-cyan-400 transition">Channel List (${a.channels.length})</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 mt-3 pt-2.5 border-t border-slate-800/80 text-xs font-mono">
+          <div><span class="text-slate-500 block text-[10px]">CREW CALL</span><span class="text-slate-200">${a.crewCall}</span></div>
+          <div><span class="text-slate-500 block text-[10px]">WINGS SETUP</span><span class="text-fuchsia-300">${a.wings}</span></div>
+          <div><span class="text-slate-500 block text-[10px]">STAGE / LINECHECK</span><span class="text-amber-300">${a.linecheck}</span></div>
+          <div><span class="text-slate-500 block text-[10px]">SHOW TIME</span><span class="text-emerald-400 font-bold">${a.showStart} – ${a.showEnd} (${a.durMins}m)</span></div>
+          <div><span class="text-slate-500 block text-[10px]">RISERS</span><span class="text-slate-200">${a.risers}</span></div>
+          <div><span class="text-slate-500 block text-[10px]">FOH / MON</span><span class="text-slate-200 truncate block" title="${a.foh} / ${a.mon}">${a.foh.split('(')[0]} · ${wedges}W/${iems}IEM</span></div>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleFlipStage() {
+  flipStage = !flipStage;
+  document.getElementById("btnFlipView").textContent = flipStage
+    ? "⇅ Flip: Stage / MON View (Looking at Crowd)"
+    : "⇅ Flip: Audience / FOH View (Looking at Stage)";
+  renderStagePlot();
+}
+
+function setYrockBand(b) {
+  yrockBand = b;
+  ["ALL", "SC", "REBORN"].forEach(k => {
+    document.getElementById(`yr-${k}`).className = k === b
+      ? "px-2 py-1 rounded bg-emerald-500 text-slate-950 font-bold"
+      : "px-2 py-1 rounded text-slate-300 hover:bg-slate-800";
+  });
+  renderStagePlot();
+}
+
+function toggleLayer(key) {
+  layers[key] = !layers[key];
+  renderStagePlot();
+}
+
+function renderStagePlot() {
+  const a = getActiveArtist();
+  let items = a.plot || [];
+  if (a.artist === "YRock" && yrockBand !== "ALL") {
+    items = items.filter(i => !i.band || i.band === "BOTH" || i.band === yrockBand);
+  }
+
+  const counts = {
+    RISER: items.filter(i => i.kind === "RISER" || i.kind === "DJ_RISER").length,
+    GEAR: items.filter(i => i.kind === "DRUMS" || i.kind === "MIC").length,
+    WEDGE: items.filter(i => i.kind === "WEDGE").length,
+    IEM: items.filter(i => i.kind === "IEM").length,
+    POWER: items.filter(i => i.kind === "POWER").length
+  };
+
+  document.getElementById("plotSummaryCounts").textContent =
+    `Risers: ${counts.RISER} · Floor/Booth Mons: ${counts.WEDGE} · Wireless IEM Icons: ${counts.IEM} · Power: ${counts.POWER}`;
+
+  const layerDefs = [
+    { k: "RISER", label: `Risers & Booth (${counts.RISER})`, activeCls: "bg-sky-500/20 text-sky-300 border-sky-500/50" },
+    { k: "GEAR", label: `Mics & Instruments (${counts.GEAR})`, activeCls: "bg-slate-700 text-white border-slate-500" },
+    { k: "WEDGE", label: `Floor/Booth Wedges (${counts.WEDGE})`, activeCls: "bg-emerald-500/20 text-emerald-300 border-emerald-500/50" },
+    { k: "IEM", label: `Wireless IEMs (${counts.IEM})`, activeCls: "bg-fuchsia-500/20 text-fuchsia-300 border-fuchsia-500/50" },
+    { k: "POWER", label: `Power Drops (${counts.POWER})`, activeCls: "bg-amber-500/20 text-amber-300 border-amber-500/50" },
+    { k: "GRID", label: `1m CAD Grid`, activeCls: "bg-slate-800 text-slate-300 border-slate-600" }
+  ];
+
+  document.getElementById("layerToggles").innerHTML = layerDefs.map(ld => `
+    <button onclick="toggleLayer('${ld.k}')" class="px-2.5 py-1 rounded text-[11px] font-mono font-bold border transition ${layers[ld.k] ? ld.activeCls : 'bg-slate-950 text-slate-500 border-slate-800 line-through'}">
+      ${ld.label}
+    </button>
+  `).join("");
+
+  // Coordinate mapper inside 10m x 6.5m performance deck: deck box x=[120..880] (760px = 10m -> 76px/m), y=[110..604] (494px = 6.5m -> 76px/m)
+  const deckX = 120, deckY = 110, deckW = 760, deckH = 494;
+  const mapX = pct => deckX + ((flipStage ? 100 - pct : pct) / 100) * deckW;
+  const mapY = pct => deckY + ((flipStage ? 100 - pct : pct) / 100) * deckH;
+
+  let svg = `
+    <defs>
+      <style>
+        .halo { paint-order: stroke; stroke: #020617; stroke-width: 4px; stroke-linejoin: round; }
+      </style>
+    </defs>
+    <rect x="0" y="0" width="1000" height="720" fill="#020617" />
+  `;
+
+  // Upstage / Downstage architectural zones
+  const ledY = flipStage ? 616 : 58;
+  const wingsY = flipStage ? 650 : 14;
+  const subY = flipStage ? 22 : 640;
+  const monX = flipStage ? 12 : 892;
+  const srLabel = flipStage ? "STAGE LEFT (+5m)" : "STAGE RIGHT (-5m)";
+  const slLabel = flipStage ? "STAGE RIGHT (-5m)" : "STAGE LEFT (+5m)";
+
+  svg += `
+    <!-- Rolling Wings Zone -->
+    <rect x="${deckX}" y="${wingsY}" width="${deckW}" height="38" rx="4" fill="#0f172a" stroke="#1e293b" stroke-dasharray="4 4"/>
+    <text x="500" y="${wingsY + 23}" text-anchor="middle" fill="#64748b" font-family="monospace" font-size="11">BACKSTAGE WINGS ROLLING PREP ZONE (3,000mm D)</text>
+
+    <!-- Upstage 8m Gloshine LED Wall -->
+    <rect x="${deckX + 76}" y="${ledY}" width="${deckW - 152}" height="24" rx="3" fill="#082f49" stroke="#0284c7" stroke-width="1.5"/>
+    <text x="500" y="${ledY + 16}" text-anchor="middle" fill="#38bdf8" font-family="monospace" font-weight="bold" font-size="11">GLOSHINE 3.9mm LED VIDEO WALL (8,000mm W × 3,000mm H · NO SFX)</text>
+
+    <!-- Main 10m x 6.5m Deck -->
+    <rect x="${deckX}" y="${deckY}" width="${deckW}" height="${deckH}" fill="#090d16" stroke="#475569" stroke-width="2"/>
+
+    <!-- Monitor World -->
+    <rect x="${monX}" y="${deckY + 60}" width="96" height="170" rx="6" fill="#1e1b4b" stroke="#6366f1" stroke-width="1.5"/>
+    <text x="${monX + 48}" y="${deckY + 135}" text-anchor="middle" fill="#a5b4fc" font-family="monospace" font-weight="bold" font-size="11">MON WORLD</text>
+    <text x="${monX + 48}" y="${deckY + 152}" text-anchor="middle" fill="#818cf8" font-family="monospace" font-size="10">dLive S7000</text>
+    <text x="${monX + 48}" y="${deckY + 166}" text-anchor="middle" fill="#818cf8" font-family="monospace" font-size="10">+ DM64</text>
+
+    <!-- Sidefills Q1 + Qsub -->
+    <rect x="${deckX - 56}" y="${deckY + 210}" width="48" height="72" rx="4" fill="#064e3b" stroke="#10b981"/>
+    <text x="${deckX - 32}" y="${deckY + 245}" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9" font-weight="bold">SF</text>
+    <text x="${deckX - 32}" y="${deckY + 258}" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8">Q1+Sub</text>
+
+    <rect x="${deckX + deckW + 8}" y="${deckY + 290}" width="48" height="72" rx="4" fill="#064e3b" stroke="#10b981"/>
+    <text x="${deckX + deckW + 32}" y="${deckY + 325}" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="9" font-weight="bold">SF</text>
+    <text x="${deckX + deckW + 32}" y="${deckY + 338}" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-size="8">Q1+Sub</text>
+
+    <!-- KS28 Sub Arc / Audience -->
+    <rect x="${deckX + 60}" y="${subY}" width="${deckW - 120}" height="34" rx="4" fill="#111827" stroke="#334155"/>
+    <text x="500" y="${subY + 21}" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-weight="bold" font-size="11">8× L-ACOUSTICS KS28 SUB ARC · ${flipStage ? 'UPSTAGE' : 'AUDIENCE / FOH (DiGiCo Q5 @ 18\'×16\' Compound)'}</text>
+
+    <text x="${deckX + 10}" y="${deckY + 18}" fill="#64748b" font-family="monospace" font-size="10">${srLabel}</text>
+    <text x="${deckX + deckW - 10}" y="${deckY + 18}" text-anchor="end" fill="#64748b" font-family="monospace" font-size="10">${slLabel}</text>
+  `;
+
+  // 1m CAD Grid
+  if (layers.GRID) {
+    for (let m = 1; m < 10; m++) {
+      const gx = deckX + m * 76;
+      svg += `<line x1="${gx}" y1="${deckY}" x2="${gx}" y2="${deckY + deckH}" stroke="${m === 5 ? '#334155' : '#1e293b'}" stroke-dasharray="${m === 5 ? '6 4' : '2 4'}" stroke-width="1"/>`;
+    }
+    for (let m = 1; m <= 6; m++) {
+      const gy = deckY + m * 76;
+      svg += `<line x1="${deckX}" y1="${gy}" x2="${deckX + deckW}" y2="${gy}" stroke="#1e293b" stroke-dasharray="2 4" stroke-width="1"/>`;
+    }
+    svg += `<text x="504" y="${deckY + deckH - 8}" fill="#475569" font-family="monospace" font-size="9">CL 0mm</text>`;
+  }
+
+  // Pass 1: Risers & DJ Risers (Callouts placed OUTSIDE footprint so zero overlap!)
+  items.forEach((it, idx) => {
+    if ((it.kind === "RISER" || it.kind === "DJ_RISER") && layers.RISER) {
+      const cx = mapX(it.x), cy = mapY(it.y);
+      const rw = ((it.w || 22) / 100) * deckW;
+      const rh = ((it.h || 16) / 100) * deckH;
+      const rx = cx - rw / 2, ry = cy - rh / 2;
+
+      if (it.kind === "DJ_RISER") {
+        svg += `
+          <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+            <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="5" fill="#0c4a6e" fill-opacity="0.35" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 3"/>
+            <text x="${cx}" y="${ry - 9}" text-anchor="middle" fill="#7dd3fc" font-family="monospace" font-weight="bold" font-size="12" class="halo">${it.label}</text>
+            <text x="${cx}" y="${ry + rh + 15}" text-anchor="middle" fill="#cbd5e1" font-family="monospace" font-size="10.5" class="halo">${it.dim}</text>
+            <!-- 4x CDJ-3000 + Center DJM-V10 CAD Console -->
+            ${[-76, -42, 42, 76].map(dx => `
+              <rect x="${cx + dx - 14}" y="${cy - 14}" width="28" height="28" rx="3" fill="#0f172a" stroke="#94a3b8" stroke-width="1.2"/>
+              <circle cx="${cx + dx}" cy="${cy + 2}" r="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1"/>
+            `).join("")}
+            <rect x="${cx - 20}" y="${cy - 16}" width="40" height="32" rx="3" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#fcd34d" font-family="monospace" font-size="8.5" font-weight="bold">V10</text>
+          </g>
+        `;
+      } else {
+        svg += `
+          <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+            <rect x="${rx}" y="${ry}" width="${rw}" height="${rh}" rx="4" fill="#1e293b" fill-opacity="0.55" stroke="#64748b" stroke-width="1.6" stroke-dasharray="5 3"/>
+            <text x="${cx}" y="${ry - 7}" text-anchor="middle" fill="#e2e8f0" font-family="monospace" font-weight="bold" font-size="11" class="halo">${it.label}</text>
+            <text x="${cx}" y="${ry + rh - 6}" text-anchor="middle" fill="#94a3b8" font-family="monospace" font-size="9.5" class="halo">${it.dim}</text>
+          </g>
+        `;
+      }
+    }
+  });
+
+  // Pass 2: Drums, Mics, Wedges, IEMs, Power
+  items.forEach((it, idx) => {
+    const cx = mapX(it.x), cy = mapY(it.y);
+    if (it.kind === "DRUMS" && layers.GEAR) {
+      svg += `
+        <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+          <circle cx="${cx}" cy="${cy}" r="16" fill="#0f172a" stroke="#94a3b8" stroke-width="1.8"/>
+          <circle cx="${cx - 16}" cy="${cy + 6}" r="9" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.3"/>
+          <circle cx="${cx + 16}" cy="${cy + 6}" r="10" fill="#0f172a" stroke="#cbd5e1" stroke-width="1.3"/>
+          <circle cx="${cx - 18}" cy="${cy - 12}" r="8" fill="#422006" stroke="#facc15" stroke-width="1.2"/>
+          <circle cx="${cx + 18}" cy="${cy - 12}" r="8" fill="#422006" stroke="#facc15" stroke-width="1.2"/>
+        </g>
+      `;
+    } else if (it.kind === "MIC" && layers.GEAR) {
+      svg += `
+        <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+          <circle cx="${cx}" cy="${cy}" r="11" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/>
+          <circle cx="${cx}" cy="${cy}" r="3.5" fill="#38bdf8"/>
+          <text x="${cx}" y="${cy - 15}" text-anchor="middle" fill="#f8fafc" font-family="monospace" font-weight="bold" font-size="10.5" class="halo">${it.label}</text>
+        </g>
+      `;
+    } else if (it.kind === "WEDGE" && layers.WEDGE) {
+      svg += `
+        <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+          <polygon points="${cx - 20},${cy - 9} ${cx + 20},${cy - 9} ${cx + 14},${cy + 10} ${cx - 14},${cy + 10}" fill="#064e3b" stroke="#10b981" stroke-width="1.8"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#a7f3d0" font-family="monospace" font-weight="bold" font-size="8.5">MON</text>
+          <text x="${cx}" y="${cy + 23}" text-anchor="middle" fill="#6ee7b7" font-family="monospace" font-weight="bold" font-size="10" class="halo">${it.label}</text>
+        </g>
+      `;
+    } else if (it.kind === "IEM" && layers.IEM) {
+      svg += `
+        <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+          <rect x="${cx - 24}" y="${cy - 9}" width="48" height="18" rx="9" fill="#4a044e" stroke="#e879f9" stroke-width="1.6"/>
+          <text x="${cx}" y="${cy + 3.5}" text-anchor="middle" fill="#f5d0fe" font-family="monospace" font-weight="bold" font-size="8.5">RF IEM</text>
+          <text x="${cx}" y="${cy + 21}" text-anchor="middle" fill="#f0abfc" font-family="monospace" font-size="9.5" class="halo">${it.label}</text>
+        </g>
+      `;
+    } else if (it.kind === "POWER" && layers.POWER) {
+      svg += `
+        <g class="cursor-pointer" onclick="inspectPlotItem(${idx})">
+          <rect x="${cx - 14}" y="${cy - 10}" width="28" height="20" rx="4" fill="#451a03" stroke="#f59e0b" stroke-width="1.6"/>
+          <text x="${cx}" y="${cy + 4}" text-anchor="middle" fill="#fde68a" font-family="monospace" font-weight="bold" font-size="10">⚡AC</text>
+          <text x="${cx}" y="${cy + 22}" text-anchor="middle" fill="#fcd34d" font-family="monospace" font-size="9.5" class="halo">${it.label}</text>
+        </g>
+      `;
+    }
+  });
+
+  document.getElementById("stageSvg").innerHTML = svg;
+}
+
+function inspectPlotItem(idx) {
+  const a = getActiveArtist();
+  let items = a.plot || [];
+  if (a.artist === "YRock" && yrockBand !== "ALL") {
+    items = items.filter(i => !i.band || i.band === "BOTH" || i.band === yrockBand);
+  }
+  const it = items[idx];
+  if (!it) return;
+  document.getElementById("plotInspector").innerHTML = `
+    <div>
+      <span class="text-emerald-400 font-bold">[${it.kind}] ${it.label}</span>
+      <span class="text-slate-400 ml-2">(${it.dim || 'Std'})</span>
+      <span class="text-amber-300 ml-3">${it.notes || ''}</span>
+    </div>
+    <span class="text-slate-400">Pos: X ${it.x}% · Y ${it.y}%</span>
+  `;
+}
+
+function setChCat(c) {
+  chCat = c;
+  renderChannels();
+}
+
+function renderChannels() {
+  const a = getActiveArtist();
+  const q = (document.getElementById("chSearch").value || "").toLowerCase();
+  const cats = [
+    { k: "ALL", label: `All (${a.channels.length})` },
+    { k: "DRUMS", label: "Drums" },
+    { k: "BASS_GTR", label: "Bass / Gtr / Cello" },
+    { k: "KEYS_PGM", label: "Keys / DJ / PGM" },
+    { k: "VOX", label: "Vocals / Horns" },
+    { k: "MON_ONLY", label: "MON / IEM Only" },
+    { k: "ALERT", label: "⚠ Critical Alerts" }
+  ];
+
+  document.getElementById("chCatPills").innerHTML = cats.map(c => `
+    <button onclick="setChCat('${c.k}')" class="px-2.5 py-1 rounded text-xs font-mono font-bold transition ${chCat === c.k ? 'bg-emerald-500 text-slate-950' : 'bg-slate-950 text-slate-300 border border-slate-800 hover:bg-slate-800'}">${c.label}</button>
+  `).join("");
+
+  const filtered = (a.channels || []).filter(c => {
+    if (chCat === "ALERT" && !c.alert) return false;
+    else if (chCat !== "ALL" && chCat !== "ALERT" && c.cat !== chCat) return false;
+    if (!q) return true;
+    return `${c.ch} ${c.src} ${c.mic} ${c.zone} ${c.dest} ${c.notes}`.toLowerCase().includes(q);
+  });
+
+  document.getElementById("channelTableBody").innerHTML = filtered.map(c => `
+    <tr class="${c.alert ? 'bg-rose-950/30 hover:bg-rose-950/50' : 'hover:bg-slate-800/60'} transition">
+      <td class="py-2.5 px-3 font-bold text-emerald-400 whitespace-nowrap">${c.ch}</td>
+      <td class="py-2.5 px-3 font-semibold text-white">${c.src}</td>
+      <td class="py-2.5 px-3 text-cyan-300">${c.mic}</td>
+      <td class="py-2.5 px-3 text-slate-300">${c.stand}</td>
+      <td class="py-2.5 px-3"><span class="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-700 text-slate-200">${c.zone}</span></td>
+      <td class="py-2.5 px-3 font-bold ${/NO FOH|IEM ONLY|MON ONLY|APOLLO/i.test(c.dest) ? 'text-rose-400' : 'text-emerald-300'}">${c.dest}</td>
+      <td class="py-2.5 px-3 ${c.alert ? 'text-amber-300 font-bold' : 'text-slate-400'}">${c.notes}</td>
+    </tr>
+  `).join("") || `<tr><td colspan="7" class="py-6 text-center text-slate-500">No channels match current filter.</td></tr>`;
+}
+
+function renderHousePatch() {
+  document.getElementById("housePatchGrid").innerHTML = HOUSE_LOOMS.map(l => `
+    <div class="bg-slate-950 border border-slate-800 rounded p-2.5 space-y-1.5">
+      <div class="text-emerald-400 font-bold border-b border-slate-800 pb-1">${l.title}</div>
+      <ul class="space-y-1 text-slate-300 text-[11px]">
+        ${l.items.map(i => `<li>• ${i}</li>`).join("")}
+      </ul>
+    </div>
+  `).join("");
+}
+</script>
+</body>
+</html>
